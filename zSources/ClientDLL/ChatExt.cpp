@@ -46,7 +46,9 @@ static const char* __cdecl CopyChatText(const BYTE* lpPacket)
 }
 
 // dump 10D4EE60
-static void __cdecl SendExtendedChat(const char* lpszText, const BYTE* lpPacket)
+// The hooks push the text first and the packet last, so the packet is the first cdecl argument
+// (main 1.21.28: hook 1 packet [EBP-0xA4] / text [EBP+8], hook 2 packet [EBP-0x74] / text [EBP+0Ch])
+static void __cdecl SendExtendedChat(const BYTE* lpPacket, const char* lpszText)
 {
 	size_t iLen = strnlen(lpszText, CHAT_EXT_MAX_LEN);
 	BYTE btBuf[0x88];
