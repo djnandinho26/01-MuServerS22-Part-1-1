@@ -50,32 +50,37 @@ BEGIN
 END
 GO
 
+-- Errtel (pentagram jewel) storage used by the DataServer (DSprotocol2.cpp GDReqPentagramJewel*, PersonalStoreDS.cpp).
+-- JewelPos 0 = inventory errtels of the character, 1 = warehouse errtels of the account (stored with Name = '').
+IF OBJECT_ID(N'dbo.IGC_PentagramInfo', N'U') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.IGC_PentagramInfo)
+   AND COL_LENGTH('dbo.IGC_PentagramInfo', 'SetOption') IS NULL
+    DROP TABLE dbo.IGC_PentagramInfo;
+GO
 IF OBJECT_ID(N'dbo.IGC_PentagramInfo', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_PentagramInfo
     (
-        UserGuid       INT         NOT NULL CONSTRAINT DF_Penta_UG DEFAULT (0),
-        AccountID      VARCHAR(10) NOT NULL CONSTRAINT DF_Penta_Acc DEFAULT (''),
-        Name           VARCHAR(10) NOT NULL,
-        JewelPos       INT         NOT NULL,
-        JewelIndex     INT         NOT NULL CONSTRAINT DF_Penta_JIdx DEFAULT (0),
-        MainAttribute  INT         NOT NULL CONSTRAINT DF_Penta_MA DEFAULT (0),
-        ItemType       INT         NOT NULL CONSTRAINT DF_Penta_IT DEFAULT (0),
-        ItemIndex      INT         NOT NULL CONSTRAINT DF_Penta_II DEFAULT (0),
-        Level          INT         NOT NULL CONSTRAINT DF_Penta_Lvl DEFAULT (0),
-        Rank1OptionNum INT         NOT NULL CONSTRAINT DF_Penta_R1N DEFAULT (0),
-        Rank1Level     INT         NOT NULL CONSTRAINT DF_Penta_R1L DEFAULT (0),
-        Rank2OptionNum INT         NOT NULL CONSTRAINT DF_Penta_R2N DEFAULT (0),
-        Rank2Level     INT         NOT NULL CONSTRAINT DF_Penta_R2L DEFAULT (0),
-        Rank3OptionNum INT         NOT NULL CONSTRAINT DF_Penta_R3N DEFAULT (0),
-        Rank3Level     INT         NOT NULL CONSTRAINT DF_Penta_R3L DEFAULT (0),
-        Rank4OptionNum INT         NOT NULL CONSTRAINT DF_Penta_R4N DEFAULT (0),
-        Rank4Level     INT         NOT NULL CONSTRAINT DF_Penta_R4L DEFAULT (0),
-        Rank5OptionNum INT         NOT NULL CONSTRAINT DF_Penta_R5N DEFAULT (0),
-        Rank5Level     INT         NOT NULL CONSTRAINT DF_Penta_R5L DEFAULT (0),
-        Serial         BIGINT      NOT NULL CONSTRAINT DF_Penta_Ser DEFAULT (0),
-        Slot           INT         NOT NULL CONSTRAINT DF_Penta_Slot DEFAULT (0),
-        CONSTRAINT PK_IGC_PentagramInfo PRIMARY KEY (Name, JewelPos)
+        UserGuid      INT         NOT NULL,
+        AccountID     VARCHAR(10) NOT NULL,
+        Name          VARCHAR(10) NOT NULL,
+        JewelPos      INT         NOT NULL,
+        JewelIndex    INT         NOT NULL,
+        ItemType      INT         NOT NULL,
+        ItemIndex     INT         NOT NULL,
+        MainAttribute INT         NOT NULL,
+        JewelLevel    INT         NOT NULL,
+        Rank1         INT         NOT NULL,
+        Rank1Level    INT         NOT NULL,
+        Rank2         INT         NOT NULL,
+        Rank2Level    INT         NOT NULL,
+        Rank3         INT         NOT NULL,
+        Rank3Level    INT         NOT NULL,
+        Rank4         INT         NOT NULL,
+        Rank4Level    INT         NOT NULL,
+        Rank5         INT         NOT NULL,
+        Rank5Level    INT         NOT NULL,
+        SetOption     INT         NOT NULL,
+        CONSTRAINT PK_IGC_PentagramInfo PRIMARY KEY (AccountID, Name, JewelPos, JewelIndex)
     );
 END
 GO

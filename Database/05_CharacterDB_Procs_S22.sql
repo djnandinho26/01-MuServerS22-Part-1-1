@@ -1248,76 +1248,95 @@ IF OBJECT_ID(N'dbo.IGC_PentagramInfoDelete', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PentagramInfoDelete];
 GO
 CREATE PROCEDURE dbo.[IGC_PentagramInfoDelete]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL
+    @UserGuid INT,
+    @AccountID VARCHAR(10),
+    @Name VARCHAR(10),
+    @JewelPos INT,
+    @JewelIndex INT
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DELETE FROM dbo.IGC_PentagramInfo
+     WHERE AccountID = @AccountID AND Name = CASE WHEN @JewelPos = 1 THEN '' ELSE @Name END
+       AND JewelPos = @JewelPos AND JewelIndex = @JewelIndex;
 END
 GO
-
 IF OBJECT_ID(N'dbo.IGC_PentagramInfoSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PentagramInfoSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_PentagramInfoSelect]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 INT = NULL
+    @UserGuid INT,
+    @AccountID VARCHAR(10),
+    @Name VARCHAR(10),
+    @JewelPos INT
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [JewelIndex], CAST(0 AS INT) AS [ItemType], CAST(0 AS INT) AS [ItemIndex], CAST(0 AS INT) AS [MainAttribute], CAST(0 AS INT) AS [JewelLevel], CAST(0 AS INT) AS [Rank1], CAST(0 AS INT) AS [Rank1Level], CAST(0 AS INT) AS [Rank2], CAST(0 AS INT) AS [Rank2Level], CAST(0 AS INT) AS [Rank3], CAST(0 AS INT) AS [Rank3Level], CAST(0 AS INT) AS [Rank4], CAST(0 AS INT) AS [Rank4Level], CAST(0 AS INT) AS [Rank5], CAST(0 AS INT) AS [Rank5Level], CAST(0 AS INT) AS [SetOption] WHERE 1 = 0;
+    SELECT JewelIndex, ItemType, ItemIndex, MainAttribute, JewelLevel, Rank1, Rank1Level, Rank2, Rank2Level, Rank3, Rank3Level,
+           Rank4, Rank4Level, Rank5, Rank5Level, SetOption
+      FROM dbo.IGC_PentagramInfo
+     WHERE AccountID = @AccountID AND Name = CASE WHEN @JewelPos = 1 THEN '' ELSE @Name END AND JewelPos = @JewelPos
+     ORDER BY JewelIndex;
 END
 GO
-
 IF OBJECT_ID(N'dbo.IGC_PentagramInfoSelectOne', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PentagramInfoSelectOne];
 GO
 CREATE PROCEDURE dbo.[IGC_PentagramInfoSelectOne]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL
+    @AccountID VARCHAR(10),
+    @Name VARCHAR(10),
+    @JewelPos INT,
+    @JewelIndex INT
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [JewelIndex], CAST(0 AS INT) AS [ItemType], CAST(0 AS INT) AS [ItemIndex], CAST(0 AS INT) AS [MainAttribute], CAST(0 AS INT) AS [JewelLevel], CAST(0 AS INT) AS [SetOption] WHERE 1 = 0;
+    SELECT JewelIndex, ItemType, ItemIndex, MainAttribute, JewelLevel, Rank1, Rank1Level, Rank2, Rank2Level, Rank3, Rank3Level,
+           Rank4, Rank4Level, Rank5, Rank5Level, SetOption
+      FROM dbo.IGC_PentagramInfo
+     WHERE AccountID = @AccountID AND Name = CASE WHEN @JewelPos = 1 THEN '' ELSE @Name END
+       AND JewelPos = @JewelPos AND JewelIndex = @JewelIndex;
 END
 GO
-
 IF OBJECT_ID(N'dbo.IGC_PentagramInfoUpdate', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PentagramInfoUpdate];
 GO
 CREATE PROCEDURE dbo.[IGC_PentagramInfoUpdate]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL,
-    @p9 INT = NULL,
-    @p10 INT = NULL,
-    @p11 INT = NULL,
-    @p12 INT = NULL,
-    @p13 INT = NULL,
-    @p14 INT = NULL,
-    @p15 INT = NULL,
-    @p16 INT = NULL,
-    @p17 INT = NULL,
-    @p18 INT = NULL,
-    @p19 INT = NULL,
-    @p20 INT = NULL
+    @UserGuid INT,
+    @AccountID VARCHAR(10),
+    @Name VARCHAR(10),
+    @JewelPos INT,
+    @JewelIndex INT,
+    @ItemType INT,
+    @ItemIndex INT,
+    @MainAttribute INT,
+    @JewelLevel INT,
+    @Rank1 INT,
+    @Rank1Level INT,
+    @Rank2 INT,
+    @Rank2Level INT,
+    @Rank3 INT,
+    @Rank3Level INT,
+    @Rank4 INT,
+    @Rank4Level INT,
+    @Rank5 INT,
+    @Rank5Level INT,
+    @SetOption INT
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [Result], CAST(0 AS INT) AS [UserGuid], CAST('' AS VARCHAR(64)) AS [AccountID], CAST('' AS VARCHAR(64)) AS [Name], CAST(0 AS INT) AS [JewelPos];
+    DECLARE @RowName VARCHAR(10) = CASE WHEN @JewelPos = 1 THEN '' ELSE @Name END;
+
+    UPDATE dbo.IGC_PentagramInfo
+       SET UserGuid = @UserGuid, ItemType = @ItemType, ItemIndex = @ItemIndex, MainAttribute = @MainAttribute, JewelLevel = @JewelLevel,
+           Rank1 = @Rank1, Rank1Level = @Rank1Level, Rank2 = @Rank2, Rank2Level = @Rank2Level, Rank3 = @Rank3, Rank3Level = @Rank3Level,
+           Rank4 = @Rank4, Rank4Level = @Rank4Level, Rank5 = @Rank5, Rank5Level = @Rank5Level, SetOption = @SetOption
+     WHERE AccountID = @AccountID AND Name = @RowName AND JewelPos = @JewelPos AND JewelIndex = @JewelIndex;
+
+    IF @@ROWCOUNT = 0
+        INSERT INTO dbo.IGC_PentagramInfo (UserGuid, AccountID, Name, JewelPos, JewelIndex, ItemType, ItemIndex, MainAttribute, JewelLevel,
+                                           Rank1, Rank1Level, Rank2, Rank2Level, Rank3, Rank3Level, Rank4, Rank4Level, Rank5, Rank5Level, SetOption)
+        VALUES (@UserGuid, @AccountID, @RowName, @JewelPos, @JewelIndex, @ItemType, @ItemIndex, @MainAttribute, @JewelLevel,
+                @Rank1, @Rank1Level, @Rank2, @Rank2Level, @Rank3, @Rank3Level, @Rank4, @Rank4Level, @Rank5, @Rank5Level, @SetOption);
 END
 GO
 
