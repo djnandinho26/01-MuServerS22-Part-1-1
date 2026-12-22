@@ -590,18 +590,31 @@ BEGIN
 END
 GO
 
+-- one row per character, the columns the DataServer reads (DSExt_ClassQuestMonsterKillLoad) and writes
+-- (DSprotocol2 FixQuestMonsterKill); the old layout without the monster indexes is dropped while empty
+IF OBJECT_ID(N'dbo.IGC_ClassQuest_MonsterKill', N'U') IS NOT NULL
+   AND COL_LENGTH(N'dbo.IGC_ClassQuest_MonsterKill', N'MonsterIndex_1') IS NULL
+   AND NOT EXISTS (SELECT 1 FROM dbo.IGC_ClassQuest_MonsterKill)
+    DROP TABLE dbo.IGC_ClassQuest_MonsterKill;
+GO
+
 IF OBJECT_ID(N'dbo.IGC_ClassQuest_MonsterKill', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_ClassQuest_MonsterKill
     (
-        CharacterName VARCHAR(10) NOT NULL,
-        QuestIndex    INT         NOT NULL CONSTRAINT DF_CQMK_Q DEFAULT (0),
-        Monster1Count INT         NOT NULL CONSTRAINT DF_CQMK_M1 DEFAULT (0),
-        Monster2Count INT         NOT NULL CONSTRAINT DF_CQMK_M2 DEFAULT (0),
-        Monster3Count INT         NOT NULL CONSTRAINT DF_CQMK_M3 DEFAULT (0),
-        Monster4Count INT         NOT NULL CONSTRAINT DF_CQMK_M4 DEFAULT (0),
-        Monster5Count INT         NOT NULL CONSTRAINT DF_CQMK_M5 DEFAULT (0),
-        CONSTRAINT PK_IGC_ClassQuest_MonsterKill PRIMARY KEY (CharacterName, QuestIndex)
+        CharacterName      VARCHAR(10) NOT NULL,
+        QuestIndex         INT         NOT NULL CONSTRAINT DF_CQMK_Q  DEFAULT (-1),
+        MonsterIndex_1     INT         NOT NULL CONSTRAINT DF_CQMK_I1 DEFAULT (-1),
+        MonsterKillCount_1 INT         NOT NULL CONSTRAINT DF_CQMK_K1 DEFAULT (0),
+        MonsterIndex_2     INT         NOT NULL CONSTRAINT DF_CQMK_I2 DEFAULT (-1),
+        MonsterKillCount_2 INT         NOT NULL CONSTRAINT DF_CQMK_K2 DEFAULT (0),
+        MonsterIndex_3     INT         NOT NULL CONSTRAINT DF_CQMK_I3 DEFAULT (-1),
+        MonsterKillCount_3 INT         NOT NULL CONSTRAINT DF_CQMK_K3 DEFAULT (0),
+        MonsterIndex_4     INT         NOT NULL CONSTRAINT DF_CQMK_I4 DEFAULT (-1),
+        MonsterKillCount_4 INT         NOT NULL CONSTRAINT DF_CQMK_K4 DEFAULT (0),
+        MonsterIndex_5     INT         NOT NULL CONSTRAINT DF_CQMK_I5 DEFAULT (-1),
+        MonsterKillCount_5 INT         NOT NULL CONSTRAINT DF_CQMK_K5 DEFAULT (0),
+        CONSTRAINT PK_IGC_ClassQuest_MonsterKill PRIMARY KEY (CharacterName)
     );
 END
 GO

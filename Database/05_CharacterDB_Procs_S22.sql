@@ -451,7 +451,14 @@ CREATE PROCEDURE dbo.[IGC_ClassQuest_MonsterKillLoad]
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [QuestIndex], CAST(0 AS INT) AS [MonsterIndex_1], CAST(0 AS INT) AS [MonsterKillCount_1], CAST(0 AS INT) AS [MonsterIndex_2], CAST(0 AS INT) AS [MonsterKillCount_2], CAST(0 AS INT) AS [MonsterIndex_3], CAST(0 AS INT) AS [MonsterKillCount_3], CAST(0 AS INT) AS [MonsterIndex_4], CAST(0 AS INT) AS [MonsterKillCount_4], CAST(0 AS INT) AS [MonsterIndex_5], CAST(0 AS INT) AS [MonsterKillCount_5] WHERE 1 = 0;
+    -- always one row: without an answer the GameServer never marks the kill info loaded (no kill count, no save)
+    IF EXISTS (SELECT 1 FROM dbo.IGC_ClassQuest_MonsterKill WHERE CharacterName = @p1)
+        SELECT QuestIndex, MonsterIndex_1, MonsterKillCount_1, MonsterIndex_2, MonsterKillCount_2, MonsterIndex_3, MonsterKillCount_3,
+               MonsterIndex_4, MonsterKillCount_4, MonsterIndex_5, MonsterKillCount_5
+        FROM dbo.IGC_ClassQuest_MonsterKill WHERE CharacterName = @p1;
+    ELSE
+        SELECT -1 AS QuestIndex, -1 AS MonsterIndex_1, 0 AS MonsterKillCount_1, -1 AS MonsterIndex_2, 0 AS MonsterKillCount_2,
+               -1 AS MonsterIndex_3, 0 AS MonsterKillCount_3, -1 AS MonsterIndex_4, 0 AS MonsterKillCount_4, -1 AS MonsterIndex_5, 0 AS MonsterKillCount_5;
 END
 GO
 
@@ -474,7 +481,22 @@ CREATE PROCEDURE dbo.[IGC_ClassQuest_MonsterKillSave]
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    -- name, quest index, then five monster index / kill count pairs (DSExt_ClassQuestMonsterKillSave)
+    UPDATE dbo.IGC_ClassQuest_MonsterKill
+    SET QuestIndex = ISNULL(@p2, -1),
+        MonsterIndex_1 = ISNULL(@p3, -1), MonsterKillCount_1 = ISNULL(@p4, 0),
+        MonsterIndex_2 = ISNULL(@p5, -1), MonsterKillCount_2 = ISNULL(@p6, 0),
+        MonsterIndex_3 = ISNULL(@p7, -1), MonsterKillCount_3 = ISNULL(@p8, 0),
+        MonsterIndex_4 = ISNULL(@p9, -1), MonsterKillCount_4 = ISNULL(@p10, 0),
+        MonsterIndex_5 = ISNULL(@p11, -1), MonsterKillCount_5 = ISNULL(@p12, 0)
+    WHERE CharacterName = @p1;
+
+    IF @@ROWCOUNT = 0
+        INSERT INTO dbo.IGC_ClassQuest_MonsterKill
+            (CharacterName, QuestIndex, MonsterIndex_1, MonsterKillCount_1, MonsterIndex_2, MonsterKillCount_2, MonsterIndex_3, MonsterKillCount_3,
+             MonsterIndex_4, MonsterKillCount_4, MonsterIndex_5, MonsterKillCount_5)
+        VALUES (@p1, ISNULL(@p2, -1), ISNULL(@p3, -1), ISNULL(@p4, 0), ISNULL(@p5, -1), ISNULL(@p6, 0), ISNULL(@p7, -1), ISNULL(@p8, 0),
+                ISNULL(@p9, -1), ISNULL(@p10, 0), ISNULL(@p11, -1), ISNULL(@p12, 0));
 END
 GO
 
