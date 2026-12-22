@@ -592,10 +592,8 @@ GO
 
 -- one row per character, the columns the DataServer reads (DSExt_ClassQuestMonsterKillLoad) and writes
 -- (DSprotocol2 FixQuestMonsterKill); the old layout without the monster indexes is dropped while empty
-IF OBJECT_ID(N'dbo.IGC_ClassQuest_MonsterKill', N'U') IS NOT NULL
-   AND COL_LENGTH(N'dbo.IGC_ClassQuest_MonsterKill', N'MonsterIndex_1') IS NULL
-   AND NOT EXISTS (SELECT 1 FROM dbo.IGC_ClassQuest_MonsterKill)
-    DROP TABLE dbo.IGC_ClassQuest_MonsterKill;
+IF OBJECT_ID(N'dbo.IGC_ClassQuest_MonsterKill', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_ClassQuest_MonsterKill', N'MonsterIndex_1') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_ClassQuest_MonsterKill) DROP TABLE dbo.IGC_ClassQuest_MonsterKill');
 GO
 
 IF OBJECT_ID(N'dbo.IGC_ClassQuest_MonsterKill', N'U') IS NULL
