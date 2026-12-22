@@ -52,9 +52,8 @@ GO
 
 -- Errtel (pentagram jewel) storage used by the DataServer (DSprotocol2.cpp GDReqPentagramJewel*, PersonalStoreDS.cpp).
 -- JewelPos 0 = inventory errtels of the character, 1 = warehouse errtels of the account (stored with Name = '').
-IF OBJECT_ID(N'dbo.IGC_PentagramInfo', N'U') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.IGC_PentagramInfo)
-   AND COL_LENGTH('dbo.IGC_PentagramInfo', 'SetOption') IS NULL
-    DROP TABLE dbo.IGC_PentagramInfo;
+IF OBJECT_ID(N'dbo.IGC_PentagramInfo', N'U') IS NOT NULL AND COL_LENGTH('dbo.IGC_PentagramInfo', 'SetOption') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_PentagramInfo) DROP TABLE dbo.IGC_PentagramInfo');
 GO
 IF OBJECT_ID(N'dbo.IGC_PentagramInfo', N'U') IS NULL
 BEGIN
