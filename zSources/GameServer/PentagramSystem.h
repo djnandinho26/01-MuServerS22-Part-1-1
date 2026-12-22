@@ -211,13 +211,15 @@ struct PENTAGRAM_SOCKET_RATE_BY_GRADE
 };
 
 #pragma pack (1)
-struct PMSG_ANS_PENTAGRAMJEWEL
+struct PMSG_ANS_PENTAGRAMJEWEL	// C2:E0, DataServer SDHP_ANS_PENTAGRAM_JEWEL_LOAD (16 bytes, the count is followed by 3 pad bytes)
 {
-	PWMSG_HEAD h;
-	BYTE btJewelCnt;
-	int iUserIndex;
-	int iAnsType;
+	PWMSG_HEAD h;		// 0
+	BYTE btJewelCnt;	// 4
+	BYTE btPad05[3];	// 5 - without it the user index / answer type were read 3 bytes early and every errtel list was dropped
+	int iUserIndex;		// 8
+	int iAnsType;		// C
 };
+static_assert(sizeof(PMSG_ANS_PENTAGRAMJEWEL) == 16, "PMSG_ANS_PENTAGRAMJEWEL");
 #pragma pack ()
 
 #define MAX_ERRTEL_SET_OPTION			30
