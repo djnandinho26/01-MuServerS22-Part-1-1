@@ -86,6 +86,8 @@ void CAttackEvent::Init()
 	this->EventState = false;
 	this->EventStartTime = GetTickCount64();
 	this->m_MapNumber = MAP_INDEX_RORENCIA;
+	this->m_BossMap53 = -1;
+	this->m_BossMap55 = -1;
 	this->ClearMonster();
 }
 
@@ -101,10 +103,22 @@ void CAttackEvent::Start()
 void CAttackEvent::End()
 {
 	this->ClearMonster();
+	this->EventState = false;
+}
+
+void CAttackEvent::Run()
+{
+	if (this->EventState == true && (GetTickCount64() - this->EventStartTime) > (ULONGLONG)(30 * 60 * 1000))
+	{
+		this->End();
+	}
 }
 
 void CAttackEvent::Active()
 {
+	this->m_BossMap53 = -1;
+	this->m_BossMap55 = -1;
+
 	std::map<int, ATTACKEVENT_MONSTER_POS>::iterator It = this->m_mapMonsterPos.find(53);
 
 	if (It == this->m_mapMonsterPos.end())
@@ -139,9 +153,20 @@ void CAttackEvent::Active()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[AttackEvent] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -190,9 +215,11 @@ void CAttackEvent::Active()
 		return;
 	}
 
-	for (int i = 0; i < It->second.m_Count; i++)
+	if (this->m_BossMap53 != -1)
 	{
-		MapNumber = this->m_BossMap53;
+		for (int i = 0; i < It->second.m_Count; i++)
+		{
+			MapNumber = this->m_BossMap53;
 		int result = gObjAddMonster(MapNumber);
 
 		if (result == -1)
@@ -232,10 +259,11 @@ void CAttackEvent::Active()
 		ATTACKEVENT_MONSTER_INFO m_MonsterInfo;
 		m_MonsterInfo.m_nIndex = result;
 
-		this->m_mapMonsterInfo.insert(std::pair<int, ATTACKEVENT_MONSTER_INFO>(result, m_MonsterInfo));
-		gObj[result].m_bInvasionEventMonster = true;	// dump 1402AB377: obj+4937
+			this->m_mapMonsterInfo.insert(std::pair<int, ATTACKEVENT_MONSTER_INFO>(result, m_MonsterInfo));
+			gObj[result].m_bInvasionEventMonster = true;	// dump 1402AB377: obj+4937
 
-		LeaveCriticalSection(&this->m_MonCriti);
+			LeaveCriticalSection(&this->m_MonCriti);
+		}
 	}
 
 	It = this->m_mapMonsterPos.find(55);
@@ -248,6 +276,11 @@ void CAttackEvent::Active()
 	for (int i = 0; i < It->second.m_Count; i++)
 	{
 		MapNumber = this->GetMapNumber(It);
+
+		if (g_MapServerManager.CheckMapCanMove(MapNumber) == FALSE)
+		{
+			continue;
+		}
 
 		if (MapNumber == -1)
 		{
@@ -265,9 +298,20 @@ void CAttackEvent::Active()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[AttackEvent] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -316,9 +360,11 @@ void CAttackEvent::Active()
 		return;
 	}
 
-	for (int i = 0; i < It->second.m_Count; i++)
+	if (this->m_BossMap55 != -1)
 	{
-		MapNumber = this->m_BossMap55;
+		for (int i = 0; i < It->second.m_Count; i++)
+		{
+			MapNumber = this->m_BossMap55;
 		int result = gObjAddMonster(MapNumber);
 
 		if (result == -1)
@@ -362,6 +408,7 @@ void CAttackEvent::Active()
 		gObj[result].m_bInvasionEventMonster = true;	// dump 1402AB377: obj+4937
 
 		LeaveCriticalSection(&this->m_MonCriti);
+		}
 	}
 }
 

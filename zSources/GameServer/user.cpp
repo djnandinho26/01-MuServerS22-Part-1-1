@@ -12754,10 +12754,13 @@ void gObjLifeCheck(LPOBJ lpTargetObj, LPOBJ lpObj, INT64 AttackDamage, int Damag
 			}
 		}
 
-		if (lpTargetObj->Class == 79)
+		if (lpTargetObj->Class == 79 && lpTargetObj->m_bInvasionEventMonster == true)
 		{
-			gEledoradoEvent.m_BossGoldDerconMapNumber[lpTargetObj->m_BossGoldDerconMapNumber] = -1;
-			gEledoradoEvent.CheckGoldDercon(lpCallObj->MapNumber);
+			if (lpTargetObj->m_BossGoldDerconMapNumber >= 0 && lpTargetObj->m_BossGoldDerconMapNumber < 4)
+			{
+				gEledoradoEvent.m_BossGoldDerconMapNumber[lpTargetObj->m_BossGoldDerconMapNumber] = -1;
+			}
+			gEledoradoEvent.CheckGoldDercon(lpTargetObj->MapNumber);
 		}
 
 		if (lpTargetObj->m_RecallMon >= 0)

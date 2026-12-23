@@ -6422,6 +6422,15 @@ void GameProtocol::CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 		}
 	}
 
+	if (gObj[DealerNumber].m_btNpcType == NPC_TYPES::NPC_WAREHOUSE)
+	{		
+		if (gObj[aIndex].m_PlayerData->m_JoinUnityBattle == true || g_ConfigRead.server.GetServerType() == SERVER_BATTLECORE)
+		{
+			this->GCServerMsgStringSend(Lang.GetText(gObj[aIndex].m_iLangID,619), aIndex, 1);
+			return;
+		}
+	}
+
 	SHOP_DATA * lpShopData = g_ShopMng.GetShop(lpObj, &gObj[DealerNumber]);
 
 	lpObj->TargetNpcNumber = DealerNumber;
@@ -6437,12 +6446,6 @@ void GameProtocol::CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 
 	if (gObj[DealerNumber].m_btNpcType == NPC_TYPES::NPC_WAREHOUSE)
 	{		
-		if (gObj[aIndex].m_PlayerData->m_JoinUnityBattle == true || g_ConfigRead.server.GetServerType() == SERVER_BATTLECORE)
-		{
-			this->GCServerMsgStringSend(Lang.GetText(gObj[aIndex].m_iLangID,619), aIndex, 1);
-			return;
-		}
-
 		// Warehouse Market Fix V5: allow warehouse on Market Server in Loren Market
 		const bool bIsMarketEventSquare =
 			g_ConfigRead.server.GetServerType() == SERVER_MARKET &&
@@ -6712,13 +6715,16 @@ void GameProtocol::CGBuyRequestRecv(PMSG_BUYREQUEST * lpMsg, int aIndex)
 		return;
 	}
 
-	if ( lpObj->m_IfState.use > 0 )
+	if ( lpObj->m_IfState.use == 0 || lpObj->m_IfState.type != 3 )
 	{
-		if ( lpObj->m_IfState.type != 3 )
-		{
-			IOCP.DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
-			return;
-		}
+		IOCP.DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
+		return;
+	}
+
+	if ( lpObj->pTransaction == 1 || g_PersonalStore.IsTransaction(lpObj) == true )
+	{
+		IOCP.DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
+		return;
 	}
 
 	if ( lpMsg->Pos > MAX_ITEM_IN_SHOP-1 || lpMsg->Tab - 1 != lpObj->m_btShopTab || lpObj->m_btShopTab >= MAX_SHOP_TAB )
@@ -6748,6 +6754,12 @@ void GameProtocol::CGBuyRequestRecv(PMSG_BUYREQUEST * lpMsg, int aIndex)
 	// dump 1405DD25A..1405DD2E1: a count over 1 is limited to 8 and kept only for the items of KindB 51 (a count of 0 buys nothing,
 	// except a serial item)
 	int iBuyCount = lpMsg->Count;
+
+	if ( iBuyCount < 1 )
+	{
+		IOCP.DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
+		return;
+	}
 
 	if ( iBuyCount > 1 )
 	{
@@ -6906,6 +6918,13 @@ void GameProtocol::CGBuyRequestRecv(PMSG_BUYREQUEST * lpMsg, int aIndex)
 	if ( lpAttr == NULL || CheckInventoryEmptySpace(lpObj, lpAttr->Height, lpAttr->Width) == FALSE )
 	{
 		pResult.Result = 0xFF;
+		IOCP.DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
+		return;
+	}
+
+	if ( (INT64)lpObj->m_PlayerData->Money < i64StoreTaxMoney && g_ItemSellPrice.IsBuyItem(lpShopItem->m_Type) == false )
+	{
+		GCServerMsgStringSend(Lang.GetText(lpObj->m_iLangID,865), aIndex, 1);
 		IOCP.DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
 		return;
 	}
@@ -13553,7 +13572,13 @@ void GameProtocol::CGTeleportRecv(PMSG_TELEPORT* lpMsg, int aIndex)
 	{
 		if (lpObj->MapNumber == MAP_INDEX_QUEST_ZONE_ENTRANCE)
 		{
-			gObjMoveGate(aIndex, lpMsg->MoveNumber);
+			if (lpObj->m_IfState.use == 0 && lpMsg->MoveNumber > 0 &&
+				(gGateC.IsInGate(aIndex, lpMsg->MoveNumber) ||
+				 (gGateC.IsGate(lpMsg->MoveNumber) && gGateC.GetGateMap(lpMsg->MoveNumber) == MAP_INDEX_QUEST_ZONE_ENTRANCE &&
+				  gGateC.CheckGateLevel(aIndex, lpMsg->MoveNumber))))
+			{
+				gObjMoveGate(aIndex, lpMsg->MoveNumber);
+			}
 			return;
 		}
 
@@ -13668,8 +13693,11 @@ void GameProtocol::CGReqMapMove(PMSG_REQ_MAPMOVE* lpMsg, int iIndex)
 		return;
 	}
 
-	// dump 1405F6753: Plugins\CustomMapRequirements.xml of the destination map of the warp, charged when there
-	if (g_CustomMapRequirements.IsEnabled() == true)
+	// dump 1405F6753: Plugins\CustomMapRequirements.xml of the destination map of the warp (charged only after Move succeeds)
+	bool bHasCustomReq = false;
+	BYTE btCustomReqMap = 0;
+
+	if (lpMsg->btEventType == 0xFF && g_CustomMapRequirements.IsEnabled() == true)
 	{
 		LPMOVE_COMMAND_DATA lpMoveData = gMoveCommand.GetMoveCommandData(lpMsg->wMapIndex);
 
@@ -13678,12 +13706,11 @@ void GameProtocol::CGReqMapMove(PMSG_REQ_MAPMOVE* lpMsg, int iIndex)
 			short sX = 0;
 			short sY = 0;
 			short sLevel = 0;
-			BYTE btMap = 0;
+			BYTE btMap = lpObj->MapNumber;
 			BYTE btDir = 0;
 
-			gGateC.GetGate(lpMoveData->GateNumber, sX, sY, btMap, btDir, sLevel);
-
-			if (g_CustomMapRequirements.IsRequirementMap(btMap) == true)
+			if (gGateC.GetGate(lpMoveData->GateNumber, sX, sY, btMap, btDir, sLevel) != -1 &&
+				g_CustomMapRequirements.IsRequirementMap(btMap) == true)
 			{
 				if (g_CustomMapRequirements.CheckRequirement(iIndex, btMap) == false)
 				{
@@ -13692,7 +13719,8 @@ void GameProtocol::CGReqMapMove(PMSG_REQ_MAPMOVE* lpMsg, int iIndex)
 					return;
 				}
 
-				g_CustomMapRequirements.ChargeRequirement(iIndex, btMap);
+				bHasCustomReq = true;
+				btCustomReqMap = btMap;
 			}
 		}
 	}
@@ -13742,7 +13770,10 @@ void GameProtocol::CGReqMapMove(PMSG_REQ_MAPMOVE* lpMsg, int iIndex)
 		return;
 	}
 
-	gMoveCommand.Move(lpObj, lpMsg->wMapIndex);
+	if (gMoveCommand.Move(lpObj, lpMsg->wMapIndex) != FALSE && bHasCustomReq == true)
+	{
+		g_CustomMapRequirements.ChargeRequirement(iIndex, btCustomReqMap);
+	}
 }
 
 void GameProtocol::GCSendMapMoveCheckSum(LPOBJ lpObj)

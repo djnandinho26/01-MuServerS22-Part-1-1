@@ -876,9 +876,9 @@
 			<Spawn Index="39" Distance="5" StartX="201" StartY="35" EndX="201" EndY="35" Dir="-1" Count="5" />
 			<!--(40) Death Knight [Lv.62]-->
 			<Spawn Index="40" Distance="5" StartX="115" StartY="165" EndX="115" EndY="165" Dir="-1" Count="5" />
-			<Spawn Index="40" Distance="5" StartX="116" StartY="29" EndX="116" EndY="28" Dir="-1" Count="5" />
+			<Spawn Index="40" Distance="5" StartX="116" StartY="28" EndX="116" EndY="29" Dir="-1" Count="5" />
 			<Spawn Index="40" Distance="5" StartX="162" StartY="28" EndX="162" EndY="28" Dir="-1" Count="5" />
-			<Spawn Index="40" Distance="5" StartX="54" StartY="90" EndX="52" EndY="89" Dir="-1" Count="5" />
+			<Spawn Index="40" Distance="5" StartX="52" StartY="89" EndX="54" EndY="90" Dir="-1" Count="5" />
 			<!--(41) Death Cow [Lv.57]-->
 			<Spawn Index="41" Distance="5" StartX="162" StartY="129" EndX="162" EndY="129" Dir="-1" Count="5" />
 			<Spawn Index="41" Distance="5" StartX="118" StartY="230" EndX="118" EndY="230" Dir="-1" Count="5" />
@@ -5815,10 +5815,10 @@
 			<Spawn Index="689" Distance="0" StartX="149" StartY="111" EndX="150" EndY="112" Dir="-1" Count="1" Element="0" />
 			<Spawn Index="689" Distance="0" StartX="141" StartY="112" EndX="142" EndY="113" Dir="-1" Count="1" Element="0" />
 			<Spawn Index="689" Distance="0" StartX="137" StartY="116" EndX="138" EndY="117" Dir="-1" Count="1" Element="0" />
-			<Spawn Index="689" Distance="0" StartX="138" StartY="123" EndX="139" EndY="122" Dir="-1" Count="1" Element="0" />
+			<Spawn Index="689" Distance="0" StartX="138" StartY="122" EndX="139" EndY="123" Dir="-1" Count="1" Element="0" />
 			<Spawn Index="689" Distance="0" StartX="139" StartY="127" EndX="141" EndY="128" Dir="-1" Count="1" Element="0" />
 			<Spawn Index="689" Distance="0" StartX="136" StartY="128" EndX="137" EndY="129" Dir="-1" Count="1" Element="0" />
-			<Spawn Index="689" Distance="0" StartX="132" StartY="137" EndX="138" EndY="133" Dir="-1" Count="1" Element="0" />
+			<Spawn Index="689" Distance="0" StartX="132" StartY="133" EndX="138" EndY="137" Dir="-1" Count="1" Element="0" />
 			<Spawn Index="689" Distance="0" StartX="133" StartY="132" EndX="134" EndY="133" Dir="-1" Count="1" Element="0" />
 			<Spawn Index="689" Distance="0" StartX="113" StartY="122" EndX="114" EndY="123" Dir="-1" Count="1" Element="0" />
 			<Spawn Index="689" Distance="0" StartX="122" StartY="122" EndX="123" EndY="123" Dir="-1" Count="1" Element="0" />
@@ -6636,7 +6636,7 @@
 			<Spawn Index="745" Distance="15" StartX="77" StartY="10" EndX="78" EndY="11" Dir="-1" Count="1" Element="1" />
 			<Spawn Index="745" Distance="15" StartX="84" StartY="17" EndX="85" EndY="18" Dir="-1" Count="1" Element="1" />
 			<Spawn Index="745" Distance="15" StartX="84" StartY="10" EndX="85" EndY="11" Dir="-1" Count="1" Element="1" />
-			<Spawn Index="745" Distance="15" StartX="28" StartY="62" EndX="16" EndY="84" Dir="-1" Count="1" Element="1" />
+			<Spawn Index="745" Distance="15" StartX="16" StartY="62" EndX="28" EndY="84" Dir="-1" Count="1" Element="1" />
 			<Spawn Index="745" Distance="15" StartX="22" StartY="90" EndX="23" EndY="91" Dir="-1" Count="1" Element="1" />
 			<Spawn Index="745" Distance="15" StartX="94" StartY="61" EndX="95" EndY="62" Dir="-1" Count="1" Element="1" />
 			<Spawn Index="745" Distance="15" StartX="100" StartY="61" EndX="101" EndY="62" Dir="-1" Count="1" Element="1" />
@@ -10471,7 +10471,7 @@
 			<Spawn Index="869" Distance="4" StartX="180" StartY="230" EndX="180" EndY="230" Dir="3" Count="6" Element="4" />
 			<Spawn Index="869" Distance="4" StartX="196" StartY="231" EndX="196" EndY="231" Dir="3" Count="5" Element="4" />
 			<Spawn Index="869" Distance="4" StartX="215" StartY="231" EndX="215" EndY="231" Dir="3" Count="8" Element="4" />
-			<Spawn Index="869" Distance="4" StartX="220" StartY="230" EndX="229" EndY="214" Dir="4" Count="6" Element="4" />
+			<Spawn Index="869" Distance="4" StartX="220" StartY="214" EndX="229" EndY="230" Dir="4" Count="6" Element="4" />
 			<Spawn Index="869" Distance="4" StartX="39" StartY="80" EndX="39" EndY="80" Dir="3" Count="6" Element="5" />
 			<Spawn Index="869" Distance="4" StartX="41" StartY="98" EndX="41" EndY="98" Dir="3" Count="5" Element="5" />
 			<Spawn Index="869" Distance="4" StartX="56" StartY="77" EndX="56" EndY="77" Dir="3" Count="8" Element="5" />

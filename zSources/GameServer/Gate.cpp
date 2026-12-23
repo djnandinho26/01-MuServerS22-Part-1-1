@@ -117,30 +117,49 @@ int CGate::GetGate(int mgt, short& x, short& y, BYTE& MapNumber, BYTE& dir, shor
 	{
 		gt=mgt;	// This is for M Key
 	}
+
+	if (this->IsGate(gt) == 0)
+	{
+		return -1;
+	}
+
+	BYTE btTargetMap = this->m_MapNumber[gt];
+	if (!MAX_MAP_RANGE(btTargetMap))
+	{
+		return -1;
+	}
+
+	int sx = this->m_Sx[gt];
+	int ex = this->m_Ex[gt];
+	int sy = this->m_Sy[gt];
+	int ey = this->m_Ey[gt];
+
+	if (ex != 0 && sx > ex) { int tmp = sx; sx = ex; ex = tmp; }
+	if (ey != 0 && sy > ey) { int tmp = sy; sy = ey; ey = tmp; }
 	
 	loopcount=10;
 	while ( loopcount-- != 0 )
 	{
 		// For X coords
-		if ( (this->m_Ex[gt] - this->m_Sx[gt]) > 0 )
+		if ( (ex - sx) > 0 )
 		{
-			tx = this->m_Sx[gt] + ( rand() % ( this->m_Ex[gt] - this->m_Sx[gt] ) );	// Choose any X position between XBegin and XEnd
+			tx = sx + ( rand() % ( ex - sx ) );	// Choose any X position between XBegin and XEnd
 		}
 		else
 		{
-			tx = this->m_Sx[gt];	// If there is amistake while putting values in gate.txt
+			tx = sx;	// If there is a mistake while putting values in gate.txt
 		}
 		// For Y coords
-		if ( (this->m_Ey[gt] - this->m_Sy[gt]) > 0 )
+		if ( (ey - sy) > 0 )
 		{
-			ty = this->m_Sy[gt] + ( rand() % ( this->m_Ey[gt] - this->m_Sy[gt] ) );	// Choose any Y position between YBegin and YEnd
+			ty = sy + ( rand() % ( ey - sy ) );	// Choose any Y position between YBegin and YEnd
 		}
 		else
 		{
-			ty = this->m_Sy[gt];	// If there is amistake while putting values in gate.txt
+			ty = sy;	// If there is a mistake while putting values in gate.txt
 		}
 
-		attr = MapC[MapNumber].GetAttr( tx, ty);
+		attr = MapC[btTargetMap].GetAttr( tx, ty);
 
 		if ( (attr&4) != 4 && (attr&2) != 2 && (attr&8) != 8 )
 		{
@@ -150,7 +169,7 @@ int CGate::GetGate(int mgt, short& x, short& y, BYTE& MapNumber, BYTE& dir, shor
 
 	x = tx;
 	y = ty;
-	MapNumber = this->m_MapNumber[gt];
+	MapNumber = btTargetMap;
 	dir = this->m_Dir[gt];
 	Level = this->m_MinLevel[gt];
 	return gt;
@@ -191,7 +210,25 @@ BOOL CGate::IsInGate(int aIndex, int GateNumber)
 		return FALSE;
 	}
 
-	if ( lpObj->X < this->m_Sx[GateNumber]-5 || lpObj->X > this->m_Ex[GateNumber]+5 || lpObj->Y < this->m_Sy[GateNumber]-5 || lpObj->Y > this->m_Ey[GateNumber]+5 )
+	int sx = this->m_Sx[GateNumber];
+	int ex = this->m_Ex[GateNumber];
+	int sy = this->m_Sy[GateNumber];
+	int ey = this->m_Ey[GateNumber];
+
+	if (this->m_Flag[GateNumber] != 0)
+	{
+		if (ex != 0 && sx > ex) { int tmp = sx; sx = ex; ex = tmp; }
+		if (ey != 0 && sy > ey) { int tmp = sy; sy = ey; ey = tmp; }
+	}
+	else
+	{
+		if (ex == 0) ex = sx;
+		if (ey == 0) ey = sy;
+		if (sx > ex) { int tmp = sx; sx = ex; ex = tmp; }
+		if (sy > ey) { int tmp = sy; sy = ey; ey = tmp; }
+	}
+
+	if ( lpObj->X < sx-5 || lpObj->X > ex+5 || lpObj->Y < sy-5 || lpObj->Y > ey+5 )
 	{
 		return FALSE;
 	}

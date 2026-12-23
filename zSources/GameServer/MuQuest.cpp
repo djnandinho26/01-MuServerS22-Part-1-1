@@ -16,6 +16,7 @@
 #include "GuideQuest.h"
 #include "BloodCastle.h"
 #include "DevilSquare.h"
+#include "MoveCommand.h"
 
 #include "gObjMonster.h"
 CMuQuest g_MuQuest;
@@ -996,13 +997,17 @@ int CMuQuest::GiveReward(LPOBJ lpObj, MUQUEST_INFO * lpInfo)
 			continue;
 		}
 
-		CItem Item;
-
-		Item.m_Type = iItem;
-
-		if (gObjTempInventoryInsertItem(lpObj, Item, TempInventoryMap) == 255)
+		int iTestCount = (ItemAttribute[iItem].ItemOverlap > 0) ? 1 : lpInfo->sRewardItemCount[i];
+		for (int n = 0; n < iTestCount; n++)
 		{
-			return 2;
+			CItem Item;
+
+			Item.m_Type = iItem;
+
+			if (gObjTempInventoryInsertItem(lpObj, Item, TempInventoryMap) == 255)
+			{
+				return 2;
+			}
 		}
 	}
 
@@ -1160,7 +1165,8 @@ void CMuQuest::CGReqMove(LPBYTE aRecv, int aIndex)	// dump 14045C350
 		return;
 	}
 
-	if (lpObj->Teleport != 0 || lpObj->m_bMapSvrMoveReq == true)
+	if (lpObj->Live == FALSE || lpObj->Teleport != 0 || lpObj->m_bMapSvrMoveReq == true ||
+		lpObj->m_IfState.use == 1 || lpObj->m_PlayerData->m_bPStoreOpen == true || gMoveCommand.CheckMainToMove(lpObj) == FALSE)
 	{
 		return;
 	}
@@ -1185,7 +1191,19 @@ void CMuQuest::CGReqGoToNpc(LPBYTE aRecv, int aIndex)	// dump 14045C550
 		return;
 	}
 
+	if (GSProtocol.PacketCheckTime(aIndex) == FALSE)
+	{
+		return;
+	}
+
 	LPOBJ lpObj = &gObj[aIndex];
+
+	if (lpObj->Live == FALSE || lpObj->Teleport != 0 || lpObj->m_bMapSvrMoveReq == true ||
+		lpObj->m_IfState.use == 1 || lpObj->m_PlayerData->m_bPStoreOpen == true || gMoveCommand.CheckMainToMove(lpObj) == FALSE)
+	{
+		return;
+	}
+
 	PMSG_MUQUEST_QUEST * lpMsg = (PMSG_MUQUEST_QUEST *)aRecv;
 	MUQUEST_INFO * lpInfo = this->GetInfo(lpMsg->wIndex);
 

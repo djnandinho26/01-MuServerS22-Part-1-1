@@ -49,6 +49,7 @@ public:
 	void Start();
 	void End();
 	void Active();
+	void Run();
 
 	void Start_Menual();
 	void SetMenualStart(BOOL bMenualStart){this->m_bMenualStart = bMenualStart;};	// line : 39

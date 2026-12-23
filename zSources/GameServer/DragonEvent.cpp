@@ -60,17 +60,18 @@ void CDragonEvent::LoadScript(char *szFile)
 		return;
 	}
 
-	DRAGON_EVENT_INFO m_Info;
-
 	pugi::xml_node main = file.child("DragonEvent");
 
 	this->m_iDuration = main.attribute("Duration").as_int(300);	// S22 dump 1403B0CB1
 
 	for (pugi::xml_node monster = main.child("Monster"); monster; monster = monster.next_sibling())
 	{
+		DRAGON_EVENT_INFO m_Info;
+
 		m_Info.m_Type = monster.attribute("Index").as_int();
 		m_Info.m_Dis = monster.attribute("Distance").as_int();
 		m_Info.m_Count = monster.attribute("Count").as_int();
+		m_Info.m_Dir = monster.attribute("Dir").as_int(-1);
 
 		for (pugi::xml_node map = monster.child("Map"); map; map = map.next_sibling())
 		{
@@ -117,12 +118,26 @@ void CDragonEvent::Start()
 
 	std::map<int, DRAGON_EVENT_INFO>::iterator It = this->m_mapEventInfo.find(44);
 
-	if (It == this->m_mapEventInfo.end())
+	if (It == this->m_mapEventInfo.end() || It->second.m_MapInfo.empty())
 	{
 		return;
 	}
 
-	int MapNumber = It->second.m_MapInfo[rand() % It->second.m_MapInfo.size()].m_MapNumber;
+	std::vector<int> vtValidMaps;
+	for (size_t i = 0; i < It->second.m_MapInfo.size(); i++)
+	{
+		if (g_MapServerManager.CheckMapCanMove(It->second.m_MapInfo[i].m_MapNumber) != FALSE)
+		{
+			vtValidMaps.push_back(It->second.m_MapInfo[i].m_MapNumber);
+		}
+	}
+
+	if (vtValidMaps.empty())
+	{
+		return;
+	}
+
+	int MapNumber = vtValidMaps[rand() % vtValidMaps.size()];
 
 	this->EventState = 1;
 	this->m_MapNumber = MapNumber;

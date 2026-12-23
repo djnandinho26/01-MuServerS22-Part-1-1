@@ -277,7 +277,15 @@ void CRuudStore::CGReqBuyItem(PMSG_REQ_RUUDSTORE_BUY * lpMsg, int aIndex)
 		return;
 	}
 
-	if (GSProtocol.PacketCheckTime(aIndex) == FALSE || lpObj->CloseType != -1 || lpObj->TargetNpcNumber == -1)
+	if (GSProtocol.PacketCheckTime(aIndex) == FALSE || lpObj->CloseType != -1 || lpObj->TargetNpcNumber == -1 ||
+		ObjectMaxRange(lpObj->TargetNpcNumber) == false || gObj[lpObj->TargetNpcNumber].Type != OBJ_NPC ||
+		gObj[lpObj->TargetNpcNumber].Class != RUUDSTORE_NPC)
+	{
+		this->SendResult(aIndex, 0xFF, 0xFF, NULL);
+		return;
+	}
+
+	if (lpObj->pTransaction == 1)
 	{
 		this->SendResult(aIndex, 0xFF, 0xFF, NULL);
 		return;
@@ -319,7 +327,7 @@ void CRuudStore::CGReqBuyItem(PMSG_REQ_RUUDSTORE_BUY * lpMsg, int aIndex)
 		return;
 	}
 
-	if (lpObj->m_IfState.use == 1 && lpObj->m_IfState.type != 3)
+	if (lpObj->m_IfState.use != 1 || lpObj->m_IfState.type != 3)
 	{
 		this->SendResult(aIndex, 0xFF, 0xFF, NULL);
 		return;
@@ -340,6 +348,12 @@ void CRuudStore::CGReqBuyItem(PMSG_REQ_RUUDSTORE_BUY * lpMsg, int aIndex)
 	}
 
 	RUUDSTORE_ITEM * lpData = &it->second;
+
+	if (lpData->btClass != 0xFF && lpData->btClass != lpObj->Class)
+	{
+		this->SendResult(aIndex, 0xFD, 0xFF, NULL);
+		return;
+	}
 
 	if (lpData->iPrice <= 0)
 	{
@@ -373,6 +387,11 @@ void CRuudStore::CGReqBuyItem(PMSG_REQ_RUUDSTORE_BUY * lpMsg, int aIndex)
 			this->SendResult(aIndex, 0xFB, 0xFF, NULL);
 			return;
 		}
+	}
+	else if (gObjChkMuunInventoryEmpty(lpObj) == 0xFF)
+	{
+		this->SendResult(aIndex, 0xF8, 0xFF, NULL);
+		return;
 	}
 
 	lpObj->m_PlayerData->Ruud -= lpData->iPrice;

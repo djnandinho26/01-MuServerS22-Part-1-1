@@ -13,6 +13,7 @@
 #include "BuffEffect.h"
 #include "BuffEffectSlot.h"
 #include "configread.h"
+#include "MapServerManager.h"
 
 // GS-N 0.99.60T 0x0045D690
 // GS-N	1.00.18	JPN	0x0046CF70	-	Completed
@@ -135,7 +136,7 @@ void CXMasMonsterHerd::MonsterAttackAction(LPOBJ lpObj, LPOBJ lpTargetObj)
 		return;
 	}
 
-	if ( lpObj->Class == 135 )
+	if ( lpObj->Class == 476 )
 	{
 		this->OrderAttack(lpObj, lpTargetObj, 90 );
 	}
@@ -193,6 +194,11 @@ void CXMasAttackEvent::StartEvent()
 
 	for ( int i=0;i<MAX_XMASMONSTER_MAP;i++)
 	{
+		if (g_MapServerManager.CheckMapCanMove(g_XMasEventMapNum[i]) == FALSE)
+		{
+			continue;
+		}
+
 		int iCount = 1000;
 
 		while ( iCount-- != 0 )
@@ -356,7 +362,13 @@ BOOL CXMasAttackEvent::Load(char * lpszFileName)
 void CXMasAttackEvent::Run()
 {
 	if ( this->m_bMenualStart )
+	{
+		if ( this->m_iEVENT_STATE == 2 )
+		{
+			this->ProcState_Playing();
+		}
 		return;
+	}
 
 	if ( this->m_bDoEvent )
 	{
@@ -593,7 +605,7 @@ void CXMasAttackEvent::ProcState_Playing()
 
 			for ( int n=0;n<g_ConfigRead.server.GetObjectStartUserIndex();n++)
 			{
-				if ( gObj[n].Class == 135 )
+				if ( gObj[n].Class == 476 )
 				{
 					if ( gObj[n].m_bIsInMonsterHerd )
 					{
@@ -626,7 +638,11 @@ void CXMasAttackEvent::ProcState_Playing()
 
 	if ( this->m_iTIME_MSEC_REMAIN <= 0 )
 	{
-		if ( this->m_bDoEvent )
+		if ( this->m_bMenualStart != FALSE )
+		{
+			this->SetState(0);
+		}
+		else if ( this->m_bDoEvent )
 		{
 			this->SetState(1);
 		}
@@ -660,13 +676,14 @@ void CXMasAttackEvent::SetState_Closed()
 
 void CXMasAttackEvent::SetState_Playing()
 {
+	this->m_iTIME_TICK_COUNT = GetTickCount();
 	this->m_iTIME_MSEC_REMAIN = this->m_iTIME_MIN_PLAY * 60 * 1000;
 	this->StartEvent();
 }
 
 void CXMasAttackEvent::Move()
 {
-	if ( this->m_bDoEvent )
+	if ( this->m_bDoEvent || this->m_bMenualStart )
 	{
 		if ( this->m_bMonsterToDest )
 			return;
@@ -714,7 +731,7 @@ void CXMasAttackEvent::Move()
 			if ( iRADIUS <= 3 )
 				iRADIUS = 3;
 
-			this->m_XMasMonsterHerd[i].SetRadius((rand() % (this->m_iRADIUS_MAX - this->m_iRADIUS_MIN)) + this->m_iRADIUS_MIN);
+			this->m_XMasMonsterHerd[i].SetRadius((rand() % iDIVIDE) + this->m_iRADIUS_MIN);
 		}
 	}
 }

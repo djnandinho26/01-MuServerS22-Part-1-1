@@ -264,6 +264,7 @@ VOID WINAPI TimerProcQueue(LPVOID lpParameter, BOOL TimerOrWaitFired)
 
 			g_LoginQueue.Run();	// dump 140538CA2
 			DragonEvent->Run();
+			AttackEvent->Run();
 			g_EventManager.Run();
 			g_VipSystem.Run();	// dump 140538CB1
 			g_4thClassQuest.Run();	// dump 140538CB6

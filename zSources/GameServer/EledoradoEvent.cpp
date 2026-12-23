@@ -49,6 +49,11 @@ void CEledoradoEvent::ClearMonster()
 
 	this->m_mapMonsterInfo.clear();
 
+	for (int i = 0; i < 4; i++)
+	{
+		this->m_BossGoldDerconMapNumber[i] = -1;
+	}
+
 	LeaveCriticalSection(&this->m_MonCriti);
 }
 
@@ -130,9 +135,20 @@ void CEledoradoEvent::RegenGoldGoblen()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -188,6 +204,7 @@ void CEledoradoEvent::RegenTitan()
 	}
 
 	int MapNumber;
+	bool bBossSpawned = false;
 
 	for (int i = 0; i < It->second.m_Count; i++)
 	{
@@ -214,11 +231,23 @@ void CEledoradoEvent::RegenTitan()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
-
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
 		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
+		}
+
+		bBossSpawned = true;
 		this->m_BossTitanMapNumber = gObj[result].MapNumber;
 		this->m_BossTitanMapX = gObj[result].X;
 		this->m_BossTitanMapY = gObj[result].Y;
@@ -266,7 +295,7 @@ void CEledoradoEvent::RegenTitan()
 
 	It = this->m_vtMonsterPos.find(54);
 
-	if (It == this->m_vtMonsterPos.end())
+	if (It == this->m_vtMonsterPos.end() || bBossSpawned == false)
 	{
 		return;
 	}
@@ -368,9 +397,20 @@ void CEledoradoEvent::RegenGoldDercon()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -413,9 +453,16 @@ void CEledoradoEvent::RegenGoldDercon()
 			g_NoticeSystem.SendMonsterSpawnNotice(&gObj[result]);
 		}
 
-		this->m_BossGoldDerconMapNumber[count] = MapNumber;
-		gObj[result].m_BossGoldDerconMapNumber = MapNumber;	// #error change count by MapNumber
-		count++;
+		if (count < 4)
+		{
+			this->m_BossGoldDerconMapNumber[count] = MapNumber;
+			gObj[result].m_BossGoldDerconMapNumber = count;
+			count++;
+		}
+		else
+		{
+			gObj[result].m_BossGoldDerconMapNumber = -1;
+		}
 	}
 
 	if (MapNumber != -1)
@@ -440,6 +487,7 @@ void CEledoradoEvent::RegenDevilLizardKing()
 	}
 
 	int MapNumber;
+	bool bBossSpawned = false;
 
 	for (int i = 0; i < It->second.m_Count; i++)
 	{
@@ -466,11 +514,23 @@ void CEledoradoEvent::RegenDevilLizardKing()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
-
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
 		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
+		}
+
+		bBossSpawned = true;
 		this->m_BossDevilLizardKingMapNumber = gObj[result].MapNumber;
 		this->m_BossDevilLizardKingMapX = gObj[result].X;
 		this->m_BossDevilLizardKingMapY = gObj[result].Y;
@@ -513,7 +573,7 @@ void CEledoradoEvent::RegenDevilLizardKing()
 
 	It = this->m_vtMonsterPos.find(81);
 
-	if (It == this->m_vtMonsterPos.end())
+	if (It == this->m_vtMonsterPos.end() || bBossSpawned == false)
 	{
 		return;
 	}
@@ -578,6 +638,7 @@ void CEledoradoEvent::RegenKantur()
 	}
 
 	int MapNumber;
+	bool bBossSpawned = false;
 
 	for (int i = 0; i < It->second.m_Count; i++)
 	{
@@ -604,11 +665,23 @@ void CEledoradoEvent::RegenKantur()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
-
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
 		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
+		}
+
+		bBossSpawned = true;
 		this->m_BossKanturMapNumber = gObj[result].MapNumber;
 		this->m_BossKanturMapX = gObj[result].X;
 		this->m_BossKanturMapY = gObj[result].Y;
@@ -651,7 +724,7 @@ void CEledoradoEvent::RegenKantur()
 
 	It = this->m_vtMonsterPos.find(83);
 
-	if (It == this->m_vtMonsterPos.end())
+	if (It == this->m_vtMonsterPos.end() || bBossSpawned == false)
 	{
 		return;
 	}
@@ -805,9 +878,20 @@ void CEledoradoEvent::RegenRabbit()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -883,9 +967,20 @@ void CEledoradoEvent::RegenDarkKnight()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -961,9 +1056,20 @@ void CEledoradoEvent::RegenDevil()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -1039,9 +1145,20 @@ void CEledoradoEvent::RegenDarkKnightAida()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -1117,9 +1234,20 @@ void CEledoradoEvent::RegenCrust()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -1195,9 +1323,20 @@ void CEledoradoEvent::RegenSatiros()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -1273,9 +1412,20 @@ void CEledoradoEvent::RegenTwinTail()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -1351,9 +1501,20 @@ void CEledoradoEvent::RegenIronKnight()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -1429,9 +1590,20 @@ void CEledoradoEvent::RegenNeipin()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;
@@ -1507,9 +1679,20 @@ void CEledoradoEvent::RegenGreatDragon()
 
 		gObj[result].MapNumber = MapNumber;
 
+		int iBoxRetry = 0;
 		while (this->GetBoxPosition(MapNumber, It->second.m_X, It->second.m_Y, It->second.m_W, It->second.m_H, gObj[result].X, gObj[result].Y) == 0)
 		{
+			if (++iBoxRetry >= 20)
+			{
+				break;
+			}
+		}
 
+		if (iBoxRetry >= 20)
+		{
+			g_Log.AddC(TColor::Red, "[Eledorado Event] GetBoxPosition failed for mob %d on map %d", It->second.m_Type, MapNumber);
+			gObjDel(result);
+			continue;
 		}
 
 		gObj[result].m_PosNum = -1;

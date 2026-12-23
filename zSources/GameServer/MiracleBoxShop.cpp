@@ -223,11 +223,19 @@ bool CMiracleBoxShop::PayCost(int aIndex, MIRACLEBOX_SECTION & Section)
 	// dump 14052F221: with [Allow] MossMerchantExchange = 0 the restricted items do not count as payment
 	bool bSkipRestricted = g_ItemRestriction.IsEnable() == true && g_ItemRestriction.m_bAllowMossMerchantExchange == false;
 
+	INT64 i64TotalWCoin = 0;
+	INT64 i64TotalGP = 0;
+
 	for (int i = 0; i < MIRACLEBOX_MAX_INPUT; i++)
 	{
-		if (lpObj->m_PlayerData->m_WCoinC < Section.iWCoinCost[i] || lpObj->m_PlayerData->m_GoblinPoint < Section.iGoblinPointCost[i])
+		if (Section.iWCoinCost[i] > 0)
 		{
-			return false;
+			i64TotalWCoin += Section.iWCoinCost[i];
+		}
+
+		if (Section.iGoblinPointCost[i] > 0)
+		{
+			i64TotalGP += Section.iGoblinPointCost[i];
 		}
 
 		if (Section.iItemCat[i] >= 0 && Section.iItemIndex[i] >= 0)
@@ -239,6 +247,11 @@ bool CMiracleBoxShop::PayCost(int aIndex, MIRACLEBOX_SECTION & Section)
 				return false;
 			}
 		}
+	}
+
+	if (lpObj->m_PlayerData->m_WCoinC < i64TotalWCoin || lpObj->m_PlayerData->m_GoblinPoint < i64TotalGP)
+	{
+		return false;
 	}
 
 	if (bItemCost == true)
@@ -253,7 +266,7 @@ bool CMiracleBoxShop::PayCost(int aIndex, MIRACLEBOX_SECTION & Section)
 	}
 	else	// zen: the first input
 	{
-		if (lpObj->m_PlayerData->Money < Section.iCost[0])
+		if (Section.iCost[0] < 0 || lpObj->m_PlayerData->Money < Section.iCost[0])
 		{
 			return false;
 		}

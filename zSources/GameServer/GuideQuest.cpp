@@ -14,6 +14,7 @@
 #include "Lang.h"
 #include "MasterLevelSkillTreeSystem.h"
 #include "PentagramSystem.h"
+#include "MoveCommand.h"
 
 CGuideQuest g_GuideQuest;
 
@@ -523,13 +524,17 @@ int CGuideQuest::GiveReward(LPOBJ lpObj, GUIDEQUEST_INFO * lpInfo)
 			continue;
 		}
 
-		CItem Item;
-
-		Item.m_Type = iItem;
-
-		if (gObjTempInventoryInsertItem(lpObj, Item, TempInventoryMap) == 255)
+		int iTestCount = (ItemAttribute[iItem].ItemOverlap > 0) ? 1 : lpInfo->sRewardItemCount[i];
+		for (int n = 0; n < iTestCount; n++)
 		{
-			return 2;
+			CItem Item;
+
+			Item.m_Type = iItem;
+
+			if (gObjTempInventoryInsertItem(lpObj, Item, TempInventoryMap) == 255)
+			{
+				return 2;
+			}
 		}
 	}
 
@@ -771,7 +776,8 @@ void CGuideQuest::CGReqMove(LPBYTE aRecv, int aIndex)	// dump 1402E4CD0
 	LPOBJ lpObj = &gObj[aIndex];
 	WORD wIndex = ((PMSG_REQ_GUIDEQUEST *)aRecv)->wIndex;
 
-	if (lpObj->Teleport != 0 || lpObj->m_bMapSvrMoveReq == true || lpObj->Live == FALSE)
+	if (lpObj->Teleport != 0 || lpObj->m_bMapSvrMoveReq == true || lpObj->Live == FALSE ||
+		lpObj->m_IfState.use == 1 || lpObj->m_PlayerData->m_bPStoreOpen == true || gMoveCommand.CheckMainToMove(lpObj) == FALSE)
 	{
 		return;
 	}

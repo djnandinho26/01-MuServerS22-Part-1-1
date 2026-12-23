@@ -11,6 +11,7 @@
 #include "winutil.h"
 #include "BuffEffectSlot.h"
 #include "configread.h"
+#include "MapServerManager.h"
 
 // GS-N 0.99.60T 0x0045D690
 // GS-N	1.00.18	JPN	0x0046CF70	-	Completed
@@ -171,6 +172,11 @@ void CRingAttackEvent::StartEvent()
 
 	for ( int i=0;i<MAX_RINGMONSTER_MAP;i++)
 	{
+		if (g_MapServerManager.CheckMapCanMove(g_RingEventMapNum[i]) == FALSE)
+		{
+			continue;
+		}
+
 		int iCount = 1000;
 
 		while ( iCount-- != 0 )
@@ -329,7 +335,13 @@ BOOL CRingAttackEvent::Load(char * lpszFileName)
 void CRingAttackEvent::Run()
 {
 	if ( this->m_bMenualStart )
+	{
+		if ( this->m_iEVENT_STATE == 2 )
+		{
+			this->ProcState_Playing();
+		}
 		return;
+	}
 
 	if ( this->m_bDoEvent )
 	{
@@ -607,7 +619,11 @@ void CRingAttackEvent::ProcState_Playing()
 
 		GSProtocol.DataSendAll((LPBYTE)&pMsg, pMsg.h.size);
 
-		if ( this->m_bDoEvent )
+		if ( this->m_bMenualStart != FALSE )
+		{
+			this->SetState(0);
+		}
+		else if ( this->m_bDoEvent )
 		{
 			this->SetState(1);
 		}
@@ -641,13 +657,14 @@ void CRingAttackEvent::SetState_Closed()
 
 void CRingAttackEvent::SetState_Playing()
 {
+	this->m_iTIME_TICK_COUNT = GetTickCount();
 	this->m_iTIME_MSEC_REMAIN = this->m_iTIME_MIN_PLAY * 60 * 1000;
 	this->StartEvent();
 }
 
 void CRingAttackEvent::Move()
 {
-	if ( this->m_bDoEvent )
+	if ( this->m_bDoEvent || this->m_bMenualStart )
 	{
 		if ( this->m_bMonsterToDest )
 			return;
@@ -691,7 +708,7 @@ void CRingAttackEvent::Move()
 			if ( iRADIUS <= 3 )
 				iRADIUS = 3;
 
-			this->m_RingMonsterHerd[i].SetRadius((rand() % (this->m_iRADIUS_MAX - this->m_iRADIUS_MIN)) + this->m_iRADIUS_MIN);
+			this->m_RingMonsterHerd[i].SetRadius((rand() % iDIVIDE) + this->m_iRADIUS_MIN);
 		}
 	}
 }

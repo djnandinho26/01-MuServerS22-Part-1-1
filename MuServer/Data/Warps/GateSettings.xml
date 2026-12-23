@@ -116,11 +116,11 @@
 	<Gate Index="85" Flag="0" MapNumber="21" StartX="31" StartY="88" EndX="36" EndY="95" Target="0" Direction="0" MinLevel="0" GoToGate="-2" Name="Warp: Chaos Castle 4" />
 	<Gate Index="86" Flag="0" MapNumber="22" StartX="31" StartY="88" EndX="36" EndY="95" Target="0" Direction="0" MinLevel="0" GoToGate="-2" Name="Warp: Chaos Castle 5" />
 	<Gate Index="87" Flag="0" MapNumber="23" StartX="31" StartY="88" EndX="36" EndY="95" Target="0" Direction="0" MinLevel="0" GoToGate="-2" Name="Warp: Chaos Castle 6" />
-	<Gate Index="72" Flag="0" MapNumber="2" StartX="23" StartY="27" EndX="27" EndY="24" Target="0" Direction="0" MinLevel="10" GoToGate="-1" Name="Warp: Devias" />
-	<Gate Index="73" Flag="0" MapNumber="2" StartX="224" StartY="231" EndX="227" EndY="227" Target="0" Direction="0" MinLevel="10" GoToGate="-1" Name="Warp: Devias" />
-	<Gate Index="74" Flag="0" MapNumber="2" StartX="69" StartY="181" EndX="72" EndY="178" Target="0" Direction="0" MinLevel="10" GoToGate="-1" Name="Warp: Devias" />
-	<Gate Index="75" Flag="0" MapNumber="7" StartX="225" StartY="53" EndX="228" EndY="50" Target="0" Direction="0" MinLevel="80" GoToGate="-1" Name="Warp: Atlans" />
-	<Gate Index="76" Flag="0" MapNumber="7" StartX="62" StartY="163" EndX="68" EndY="157" Target="0" Direction="0" MinLevel="90" GoToGate="-1" Name="Warp: Atlans" />
+	<Gate Index="72" Flag="0" MapNumber="2" StartX="23" StartY="24" EndX="27" EndY="27" Target="0" Direction="0" MinLevel="10" GoToGate="-1" Name="Warp: Devias" />
+	<Gate Index="73" Flag="0" MapNumber="2" StartX="224" StartY="227" EndX="227" EndY="231" Target="0" Direction="0" MinLevel="10" GoToGate="-1" Name="Warp: Devias" />
+	<Gate Index="74" Flag="0" MapNumber="2" StartX="69" StartY="178" EndX="72" EndY="181" Target="0" Direction="0" MinLevel="10" GoToGate="-1" Name="Warp: Devias" />
+	<Gate Index="75" Flag="0" MapNumber="7" StartX="225" StartY="50" EndX="228" EndY="53" Target="0" Direction="0" MinLevel="80" GoToGate="-1" Name="Warp: Atlans" />
+	<Gate Index="76" Flag="0" MapNumber="7" StartX="62" StartY="157" EndX="68" EndY="163" Target="0" Direction="0" MinLevel="90" GoToGate="-1" Name="Warp: Atlans" />
 	<Gate Index="77" Flag="0" MapNumber="8" StartX="96" StartY="143" EndX="100" EndY="146" Target="0" Direction="0" MinLevel="160" GoToGate="-1" Name="Warp: Tarkan" />
 	<Gate Index="88" Flag="0" MapNumber="24" StartX="10" StartY="16" EndX="17" EndY="22" Target="0" Direction="0" MinLevel="40" GoToGate="-2" Name="Warp: Kalima 1" />
 	<Gate Index="89" Flag="0" MapNumber="25" StartX="10" StartY="16" EndX="17" EndY="22" Target="0" Direction="0" MinLevel="131" GoToGate="-2" Name="Warp: Kalima 2" />
@@ -138,11 +138,11 @@
 	<Gate Index="105" Flag="0" MapNumber="30" StartX="72" StartY="10" EndX="104" EndY="199" Target="0" Direction="0" MinLevel="0" GoToGate="-2" Name="Warp: Valley of Loren" />
 	<Gate Index="101" Flag="0" MapNumber="30" StartX="84" StartY="180" EndX="100" EndY="222" Target="0" Direction="0" MinLevel="0" GoToGate="-2" Name="Warp: Valley of Loren" />
 	<Gate Index="104" Flag="0" MapNumber="30" StartX="87" StartY="209" EndX="100" EndY="232" Target="0" Direction="0" MinLevel="0" GoToGate="-2" Name="Warp: Valley of Loren" />
-	<Gate Index="106" Flag="0" MapNumber="30" StartX="131" StartY="94" EndX="138" EndY="92" Target="0" Direction="0" MinLevel="0" GoToGate="-2" Name="Warp: Valley of Loren" />
+	<Gate Index="106" Flag="0" MapNumber="30" StartX="131" StartY="92" EndX="138" EndY="94" Target="0" Direction="0" MinLevel="0" GoToGate="-2" Name="Warp: Valley of Loren" />
 	<Gate Index="109" Flag="1" MapNumber="31" StartX="59" StartY="7" EndX="63" EndY="8" Target="110" Direction="0" MinLevel="0" GoToGate="-2" Name="Move: Land of Trials to Valley of Loren" />
-	<Gate Index="110" Flag="2" MapNumber="30" StartX="131" StartY="94" EndX="138" EndY="92" Target="0" Direction="0" MinLevel="0" GoToGate="-2" Name="Target for Gate 109" />
+	<Gate Index="110" Flag="2" MapNumber="30" StartX="131" StartY="92" EndX="138" EndY="94" Target="0" Direction="0" MinLevel="0" GoToGate="-2" Name="Target for Gate 109" />
 	<Gate Index="102" Flag="1" MapNumber="0" StartX="239" StartY="14" EndX="240" EndY="15" Target="103" Direction="0" MinLevel="10" GoToGate="-1" Name="Move: Lorencia to Valley of Loren" />
-	<Gate Index="103" Flag="2" MapNumber="30" StartX="29" StartY="42" EndX="30" EndY="37" Target="0" Direction="0" MinLevel="10" GoToGate="-2" Name="Target for Gate 102" />
+	<Gate Index="103" Flag="2" MapNumber="30" StartX="29" StartY="37" EndX="30" EndY="42" Target="0" Direction="0" MinLevel="10" GoToGate="-2" Name="Target for Gate 102" />
 	<Gate Index="107" Flag="1" MapNumber="30" StartX="28" StartY="40" EndX="28" EndY="41" Target="108" Direction="0" MinLevel="0" GoToGate="-2" Name="Move: Valley of Loren to Lorencia" />
 	<Gate Index="108" Flag="2" MapNumber="0" StartX="235" StartY="13" EndX="239" EndY="13" Target="0" Direction="0" MinLevel="0" GoToGate="-1" Name="Target for Gate 107" />
 	<Gate Index="111" Flag="0" MapNumber="32" StartX="133" StartY="91" EndX="141" EndY="99" Target="0" Direction="0" MinLevel="10" GoToGate="-2" Name="Warp: Devil Square 5 - 8" />
