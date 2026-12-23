@@ -21785,6 +21785,7 @@ void GameProtocol::CGInventoryEquipmentDarkSpirit(_tagPMSG_REQ_INVENTORY_EQUIPME
 					lpObj->AccountID, lpObj->Name, lpItem->m_Type, lpMsg->btItemPos, lpObj->MapNumber);
 
 				lpItem->m_JewelOfHarmonyOption = 0;
+				lpObj->m_btDarkSpiritPos = 0;
 				pMsg.btResult = -1;
 				lpItem->m_IsValidItem = false;	// dump 14060A8CA: CItem+220
 			}
@@ -21819,6 +21820,11 @@ void GameProtocol::CGInventoryEquipmentDarkSpirit(_tagPMSG_REQ_INVENTORY_EQUIPME
 			lpObj->AccountID, lpObj->Name, lpItem->m_Type, lpMsg->btItemPos, lpObj->MapNumber);
 	}
 
+	// S22: recalculation binds the active inventory Raven to CDarkSpirit and
+	// sends the initial attack mode (C1:07) to the client. Without this, the
+	// item appears summoned but the server has no active pet to run or command.
+	gObjCalCharacter.CalcCharacter(iIndex);
+	g_ExtendedOptionSystem.ApplyItemBuffs(lpObj);
 	gObjMakePreviewCharSet(iIndex);
 	this->GCEquipmentChange(iIndex, lpMsg->btItemPos);
 	IOCP.DataSend(iIndex, (LPBYTE)&pMsg, pMsg.h.size);
