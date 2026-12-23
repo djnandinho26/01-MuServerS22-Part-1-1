@@ -107,11 +107,11 @@
 	<Warp Index="75" ServerName="Aquila's Temple" ClientName="Aquilas Temple" MinLevel="1600" MaxLevel="-1" ReqMoney="50000" ReqVipLevel="-1" GateNumber="718" DifficultyOrder="74" AlphabetOrder="36" MonsterClassification="975" />
 	<Warp Index="76" ServerName="Raklion of Oblivion" ClientName="Raklion of Oblivion" MinLevel="1650" MaxLevel="-1" ReqMoney="50000" ReqVipLevel="-1" GateNumber="728" DifficultyOrder="75" AlphabetOrder="27" MonsterClassification="983" />
 	<Warp Index="77" ServerName="Arcana Archive" ClientName="Arcana Archive" MinLevel="1700" MaxLevel="-1" ReqMoney="50000" ReqVipLevel="-1" GateNumber="737" DifficultyOrder="76" AlphabetOrder="33" MonsterClassification="989" />
-	<!-- <Warp Index="35" ServerName="Kalima 1" ClientName="Kalima1" MinLevel="40" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="88" DifficultyOrder="49" AlphabetOrder="60" MonsterClassification="160" /> -->
-	<!-- <Warp Index="36" ServerName="Kalima 2" ClientName="Kalima2" MinLevel="131" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="89" DifficultyOrder="50" AlphabetOrder="61" MonsterClassification="180" /> -->
-	<!-- <Warp Index="37" ServerName="Kalima 3" ClientName="Kalima3" MinLevel="181" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="90" DifficultyOrder="51" AlphabetOrder="62" MonsterClassification="188" /> -->
-	<!-- <Warp Index="38" ServerName="Kalima 4" ClientName="Kalima4" MinLevel="231" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="91" DifficultyOrder="52" AlphabetOrder="63" MonsterClassification="196" /> -->
-	<!-- <Warp Index="39" ServerName="Kalima 5" ClientName="Kalima5" MinLevel="281" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="92" DifficultyOrder="53" AlphabetOrder="64" MonsterClassification="266" /> -->
-	<!-- <Warp Index="40" ServerName="Kalima 6" ClientName="Kalima6" MinLevel="331" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="93" DifficultyOrder="54" AlphabetOrder="65" MonsterClassification="274" /> -->
-	<!-- <Warp Index="41" ServerName="Kalima 7" ClientName="Kalima7" MinLevel="350" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="116" DifficultyOrder="55" AlphabetOrder="66" MonsterClassification="337" /> -->
+	<Warp Index="35" ServerName="Kalima 1" ClientName="Kalima1" MinLevel="40" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="88" DifficultyOrder="49" AlphabetOrder="60" MonsterClassification="160" />
+	<Warp Index="36" ServerName="Kalima 2" ClientName="Kalima2" MinLevel="131" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="89" DifficultyOrder="50" AlphabetOrder="61" MonsterClassification="180" />
+	<Warp Index="37" ServerName="Kalima 3" ClientName="Kalima3" MinLevel="181" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="90" DifficultyOrder="51" AlphabetOrder="62" MonsterClassification="188" />
+	<Warp Index="38" ServerName="Kalima 4" ClientName="Kalima4" MinLevel="231" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="91" DifficultyOrder="52" AlphabetOrder="63" MonsterClassification="196" />
+	<Warp Index="39" ServerName="Kalima 5" ClientName="Kalima5" MinLevel="281" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="92" DifficultyOrder="53" AlphabetOrder="64" MonsterClassification="266" />
+	<Warp Index="40" ServerName="Kalima 6" ClientName="Kalima6" MinLevel="331" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="93" DifficultyOrder="54" AlphabetOrder="65" MonsterClassification="274" />
+	<Warp Index="41" ServerName="Kalima 7" ClientName="Kalima7" MinLevel="350" MaxLevel="-1" ReqMoney="0" ReqVipLevel="-1" GateNumber="116" DifficultyOrder="55" AlphabetOrder="66" MonsterClassification="337" />
 </WarpSettings>

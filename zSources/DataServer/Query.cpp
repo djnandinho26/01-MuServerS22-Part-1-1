@@ -43,23 +43,51 @@ CQuery::~CQuery()
 // 1400658F0: login and connection timeouts of 10 seconds
 BOOL CQuery::Connect(TCHAR * lpszDNS, TCHAR * lpszUser, TCHAR * lpszPassword, TCHAR * lpszServer)
 {
-	lstrcpy(this->m_szDNS, lpszDNS);
-	lstrcpy(this->m_szUser, lpszUser);
-	lstrcpy(this->m_szPassword, lpszPassword);
-	lstrcpy(this->m_szServer, lpszServer);
+	if (lpszDNS == NULL || lpszUser == NULL || lpszPassword == NULL || lpszServer == NULL ||
+		lstrlen(lpszDNS) >= _countof(this->m_szDNS) ||
+		lstrlen(lpszUser) >= _countof(this->m_szUser) ||
+		lstrlen(lpszPassword) >= _countof(this->m_szPassword) ||
+		lstrlen(lpszServer) >= _countof(this->m_szServer))
+	{
+		g_Log.AddC(LOG_MAIN, SQL_ERROR_COLOR, "[SQL Error] Connection setting is missing or exceeds the supported field length");
+		return FALSE;
+	}
+
+	lstrcpyn(this->m_szDNS, lpszDNS, _countof(this->m_szDNS));
+	lstrcpyn(this->m_szUser, lpszUser, _countof(this->m_szUser));
+	lstrcpyn(this->m_szPassword, lpszPassword, _countof(this->m_szPassword));
+	lstrcpyn(this->m_szServer, lpszServer, _countof(this->m_szServer));
 
 	SQLSMALLINT cbOutCon = 0;
 	SQLCHAR InCon[256] = {0};
 	SQLCHAR OutCon[256] = {0};
 
-	SQLAllocHandle(SQL_HANDLE_DBC, this->m_hEnviroment, &this->m_hConnection);
+	SQLRETURN AllocResult = SQLAllocHandle(SQL_HANDLE_DBC, this->m_hEnviroment, &this->m_hConnection);
+
+	if (AllocResult != SQL_SUCCESS && AllocResult != SQL_SUCCESS_WITH_INFO)
+	{
+		g_Log.AddC(LOG_MAIN, SQL_ERROR_COLOR, "[SQL Error] Could not allocate a database connection handle");
+		if (this->m_hConnection != SQL_NULL_HDBC)
+		{
+			SQLFreeHandle(SQL_HANDLE_DBC, this->m_hConnection);
+			this->m_hConnection = SQL_NULL_HDBC;
+		}
+
+		return FALSE;
+	}
 	SQLSetConnectAttr(this->m_hConnection, SQL_ATTR_LOGIN_TIMEOUT, (SQLPOINTER)10, 0);
 	SQLSetConnectAttr(this->m_hConnection, SQL_ATTR_CONNECTION_TIMEOUT, (SQLPOINTER)10, 0);
 
-	wsprintf((char *)InCon, "DRIVER=SQL Server;Server=%s;DATABASE=%s;UID=%s;PWD=%s;", lpszServer,
-		lpszDNS, lpszUser, lpszPassword);
+	if (sprintf_s((char *)InCon, sizeof(InCon), "DRIVER=SQL Server;Server=%s;DATABASE=%s;UID=%s;PWD=%s;", lpszServer,
+		lpszDNS, lpszUser, lpszPassword) < 0)
+	{
+		g_Log.AddC(LOG_MAIN, SQL_ERROR_COLOR, "[SQL Error] Connection string exceeds the supported length");
+		SQLFreeHandle(SQL_HANDLE_DBC, this->m_hConnection);
+		this->m_hConnection = SQL_NULL_HDBC;
+		return FALSE;
+	}
 
-	SQLRETURN Result = SQLDriverConnect(this->m_hConnection, NULL, InCon, sizeof(InCon), OutCon, sizeof(OutCon), &cbOutCon, SQL_DRIVER_NOPROMPT);
+	SQLRETURN Result = SQLDriverConnect(this->m_hConnection, NULL, InCon, SQL_NTS, OutCon, sizeof(OutCon), &cbOutCon, SQL_DRIVER_NOPROMPT);
 
 	if ( Result == SQL_ERROR )
 	{

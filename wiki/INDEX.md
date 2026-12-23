@@ -34,3 +34,8 @@ Base de conhecimento persistente com endereços, RVAs, structs, offsets, hooks, 
 | `Confirmado (Código C++)` | Endereço/comportamento já documentado e validado nos fontes de `zSources/`. |
 | `Virtualizado/Emulado` | Função protegida/virtualizada no dump (ex.: VM/themida/protetor) cuja lógica foi recuperada por emulação ou reconstruída. |
 | `Inferido/Pendente` | Hipótese ou comportamento parcial que ainda precisa de validação adicional. |
+
+
+## Cross-check report
+
+- [Client/server cross-check (2026-12-23)](Client_Server_CrossCheck_2026-12-23.md)
