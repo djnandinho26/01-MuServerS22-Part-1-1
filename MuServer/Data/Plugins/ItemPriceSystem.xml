@@ -71,14 +71,66 @@
 // STRICTLY NO COMMENTS INSIDE TAGS
 -->
 
-<ItemPriceSystem Password="WErt$4t3">
-	<ItemSell Enable="0" SellOptionSpec="1">
-		<Item Cat="0" Index="2" Level="-1" CoinType="3" CoinValue="50" ExcOption="1" ExcCode="0;1;2;" PriceMode="0" />
-		<Item Cat="14" Index="13" Level="-1" CoinType="0" CoinValue="50" SetOption="0" SetTier="0" ExcOption="0" ExcCode="" PriceMode="0" />
+<ItemPriceSystem Password="@dkmvltn">
+	<ItemSell Enable="1" SellOptionSpec="1">
+		<Item Cat="14" Index="120" Level="-1" CoinType="2" CoinValue="1000000000" ExcOption="0" ExcCode="" /> <!-- Goblin Gold Coin -->
 	</ItemSell>
 	
-	<ItemBuy Enable="0">
-		<Item Cat="0" Index="14" ItemMinLevel="0" ItemMaxLevel="0" CoinType="1" CoinValue="160000" PriceMode="0" />
+	<ItemBuy Enable="1">
+		<Item Cat="12" Index="99"  ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="1000"	PriceMode="0" /> <!-- Top Grade Spirit Stone -->
+		<Item Cat="14" Index="120" ItemMinLevel="00" ItemMaxLevel="00" CoinType="2" CoinValue="1000000000" PriceMode="1" /> <!-- Goblin Gold Coin -->
+		<Item Cat="14" Index="53"  ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="100"		PriceMode="0" /> <!-- Talisman of Luck -->
+		<Item Cat="14" Index="40"  ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="8"		PriceMode="0" /> <!-- Large Complex Potion -->
+		<Item Cat="14" Index="70"  ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="8"		PriceMode="0" /> <!-- Elite Healing Potion -->
+		<Item Cat="14" Index="96"  ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="1000"	PriceMode="0" /> <!-- Talisman of Chaos -->
+		<Item Cat="14" Index="133" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="8"		PriceMode="0" /> <!-- Elite SD Potion -->
+		<Item Cat="14" Index="189" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="1000"	PriceMode="0" /> <!-- E. Talisman of Luck -->
+		<Item Cat="14" Index="190" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="1000"	PriceMode="0" /> <!-- E. Talisman of Chaos -->
+		<Item Cat="14" Index="209" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="1000"	PriceMode="0" /> <!-- Tradeable Seal -->
+		<Item Cat="14" Index="317" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="1000"	PriceMode="0" /> <!-- Talisman Element Change -->
+		<Item Cat="14" Index="320" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="1000"	PriceMode="0" /> <!-- Blessing of Spirit -->
+		<Item Cat="14" Index="345" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="1000"	PriceMode="0" /> <!-- Mysterious Stone -->
+		
+		<Item Cat="14" Index="296" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="500"		PriceMode="0" /> <!-- Capsule (Fire) -->
+		<Item Cat="14" Index="337" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="500"		PriceMode="0" /> <!-- Capsule (Earth) -->
+		<Item Cat="14" Index="338" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="500"		PriceMode="0" /> <!-- Capsule (Water) -->
+		<Item Cat="14" Index="339" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="500"		PriceMode="0" /> <!-- Capsule (Wind) -->
+		<Item Cat="14" Index="340" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="500"		PriceMode="0" /> <!-- Capsule (Dark) -->
+		
+		<Item Cat="19" Index="190" ItemMinLevel="15" ItemMaxLevel="15" CoinType="0" CoinValue="100000"	PriceMode="1" /> <!-- Talisman 1 -->
+		<Item Cat="20" Index="94"  ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="200"		PriceMode="0" /> <!-- Artifact Stone -->
+		<Item Cat="20" Index="278" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="200"		PriceMode="0" /> <!-- Temple Guard Stone -->
+		<Item Cat="20" Index="309" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="200"		PriceMode="0" /> <!-- Elite Imperial Stone -->
+		<Item Cat="20" Index="418" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="200"		PriceMode="0" /> <!-- Elite Dominion Stone -->
+		
+		<Item Cat="20" Index="502" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="2000"	PriceMode="0" /> <!-- Jewel of Wisdom -->
+		<Item Cat="20" Index="506" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="2000"	PriceMode="0" /> <!-- Jewel of Kundun -->
+		<Item Cat="20" Index="508" ItemMinLevel="00" ItemMaxLevel="00" CoinType="0" CoinValue="2000"	PriceMode="0" /> <!-- Jewel of Dark Life -->
+		
+		<Item Cat="20" Index="15" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of KR -->
+		<Item Cat="20" Index="16" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of JP -->
+		<Item Cat="20" Index="17" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of CN -->
+		<Item Cat="20" Index="18" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of TW -->
+		<Item Cat="20" Index="19" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of TH -->
+		<Item Cat="20" Index="20" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of ID -->
+		<Item Cat="20" Index="21" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of PH -->
+		<Item Cat="20" Index="22" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of VN -->
+		<Item Cat="20" Index="23" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of MY -->
+		<Item Cat="20" Index="24" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of SG -->
+		<Item Cat="20" Index="25" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of IN -->
+		<Item Cat="20" Index="26" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of EU -->
+		<Item Cat="20" Index="27" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of US -->
+		<Item Cat="20" Index="28" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of CA -->
+		<Item Cat="20" Index="29" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of GB -->
+		<Item Cat="20" Index="30" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of FR -->
+		<Item Cat="20" Index="31" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of DE -->
+		<Item Cat="20" Index="32" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of RU -->
+		<Item Cat="20" Index="33" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of PT -->
+		<Item Cat="20" Index="34" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of ES -->
+		<Item Cat="20" Index="35" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of BR -->
+		<Item Cat="20" Index="36" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of AR -->
+		<Item Cat="20" Index="37" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of MX -->
+		<Item Cat="20" Index="38" ItemMinLevel="0" ItemMaxLevel="0" CoinType="0" CoinValue="5000000"	PriceMode="1" /> <!-- Flag of GR -->
 	</ItemBuy>
 	
 	<Strings>
