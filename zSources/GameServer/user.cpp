@@ -9553,6 +9553,10 @@ BOOL gObjInventoryEquipment(LPOBJ lpObj)
 		{
 			g_Log.Add("[DarkSpirit][InvenPet][InvenPetBuff][%s][%s] PetIndex:[%d], Pos:[%d] [Fail] lpBuffData is Null",
 				lpObj->AccountID, lpObj->Name, lpItem->m_Type, lpObj->m_btDarkSpiritPos);
+			if ( lpItem->m_JewelOfHarmonyOption != 1 )
+			{
+				lpObj->m_btDarkSpiritPos = 0;
+			}
 			return FALSE;
 		}
 
@@ -18250,14 +18254,22 @@ int gObjGetSpiritPetType(int iItemCode)
 	return -1;
 }
 
-// S22: inventory slot of the Dark Raven (m_btDarkSpiritPos, CGInventoryEquipment BF/20); 9.5 data may still keep it on the left hand (slot 1). -1 = none
+// S22: inventory slot of the active Dark Raven / Divine Spirit (m_btDarkSpiritPos, CGInventoryEquipment BF/20); 9.5 data may still keep Dark Raven on the left hand (slot 1). -1 = none
 int gObjGetDarkRavenPos(LPOBJ lpObj)
 {
 	int iPos = lpObj->m_btDarkSpiritPos;
 
-	if ( iPos >= INVETORY_WEAR_SIZE && iPos < MAIN_INVENTORY_SIZE && lpObj->pInventory[iPos].IsItem() == TRUE && lpObj->pInventory[iPos].m_Type == ITEMGET(13,5) )
+	if ( iPos >= INVETORY_WEAR_SIZE && iPos < MAIN_INVENTORY_SIZE && lpObj->pInventory[iPos].IsItem() == TRUE && lpObj->pInventory[iPos].m_JewelOfHarmonyOption == 1 )
 	{
-		return iPos;
+		switch ( gObjGetSpiritPetType(lpObj->pInventory[iPos].m_Type) )
+		{
+			case SPIRIT_PET_DARK_RAVEN:
+			case SPIRIT_PET_FIRE_DIVINE_SPIRIT:
+			case SPIRIT_PET_ICE_DIVINE_SPIRIT:
+			case SPIRIT_PET_HOLY_DIVINE_SPIRIT:
+			case SPIRIT_PET_BOUND_FIRE_DIVINE_SPIRIT:
+				return iPos;
+		}
 	}
 
 	if ( lpObj->pInventory[1].IsItem() == TRUE && lpObj->pInventory[1].m_Type == ITEMGET(13,5) )

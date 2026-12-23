@@ -21762,7 +21762,7 @@ void GameProtocol::CGInventoryEquipmentDarkSpirit(_tagPMSG_REQ_INVENTORY_EQUIPME
 	{
 		if ( lpObj->m_btDarkSpiritPos >= INVETORY_WEAR_SIZE && lpObj->m_btDarkSpiritPos < MAIN_INVENTORY_SIZE )
 		{
-			if ( lpObj->m_btDarkSpiritPos != lpMsg->btItemPos )
+			if ( lpMsg->btValue != (BYTE)-1 || lpObj->m_btDarkSpiritPos != lpMsg->btItemPos )
 			{
 				this->GCServerMsgStringSend(Lang.GetText(gObj[iIndex].m_iLangID,615), iIndex, 1);
 				return;
@@ -21785,7 +21785,6 @@ void GameProtocol::CGInventoryEquipmentDarkSpirit(_tagPMSG_REQ_INVENTORY_EQUIPME
 					lpObj->AccountID, lpObj->Name, lpItem->m_Type, lpMsg->btItemPos, lpObj->MapNumber);
 
 				lpItem->m_JewelOfHarmonyOption = 0;
-				lpObj->m_btDarkSpiritPos = 0;
 				pMsg.btResult = -1;
 				lpItem->m_IsValidItem = false;	// dump 14060A8CA: CItem+220
 			}
