@@ -71,9 +71,8 @@
 		<Restrict Symbol="/" Chat="0" CharName="1" GuildName="1" />
 		<Restrict Symbol="[" Chat="0" CharName="1" GuildName="1" />
 		<Restrict Symbol="]" Chat="0" CharName="1" GuildName="1" />
-		<Restrict Symbol="=" Chat="0" CharName="1" GuildName="1" />
 		<Restrict Symbol=">" Chat="0" CharName="1" GuildName="1" />
-		<Restrict Symbol="<" Chat="0" CharName="1" GuildName="1" />
+		<Restrict Symbol="&lt;" Chat="0" CharName="1" GuildName="1" />
 		<Restrict Symbol="�" Chat="0" CharName="1" GuildName="1" />
 	</Symbols>
 	<!-- Examples ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

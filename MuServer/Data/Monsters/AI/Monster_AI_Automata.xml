@@ -249,7 +249,7 @@
 <!-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
 	<Automata Number="15"  Priority="0" CurrentState="0" NextState="1" TransitionType="0" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="1000" Name="General -> Never -> Move to" />
 	<Automata Number="15"  Priority="1" CurrentState="0" NextState="1" TransitionType="2" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="1000" Name="General -> Enemy only -> Move to" />	
-	<Automata Number="15"  Priority="2" CurrentState="0" NextState="7" TransitionRate="5" TransitionRate="100" TransitionValueType="-1" TransitionValue="75"	DelayTime="1000" Name="General -> Low HP -> AI" />
+	<Automata Number="15"  Priority="2" CurrentState="0" NextState="7" TransitionType="5" TransitionRate="100" TransitionValueType="-1" TransitionValue="75"	DelayTime="1000" Name="General -> Low HP -> AI" />
 	<Automata Number="15"  Priority="3" CurrentState="0" NextState="2" TransitionType="1" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="500" Name="General -> Ever -> Attack" />	
 	<Automata Number="15"  Priority="0" CurrentState="1" NextState="1" TransitionType="0" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="1000" Name="Move -> Never -> Move to" />	
 	<Automata Number="15"  Priority="1" CurrentState="1" NextState="2" TransitionType="1" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="500" Name="Move -> Ever -> Attack" />	
@@ -266,7 +266,7 @@
 <!-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
 	<Automata Number="16"  Priority="0" CurrentState="0" NextState="1" TransitionType="0" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="1000" Name="General -> Never -> Move to" />
 	<Automata Number="16"  Priority="1" CurrentState="0" NextState="1" TransitionType="2" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="1000" Name="General -> Enemy only -> Move to" />	
-	<Automata Number="16"  Priority="2" CurrentState="0" NextState="7" TransitionRate="5" TransitionRate="100" TransitionValueType="-1" TransitionValue="50"	DelayTime="1000" Name="General -> Low HP -> AI" />
+	<Automata Number="16"  Priority="2" CurrentState="0" NextState="7" TransitionType="5" TransitionRate="100" TransitionValueType="-1" TransitionValue="50"	DelayTime="1000" Name="General -> Low HP -> AI" />
 	<Automata Number="16"  Priority="3" CurrentState="0" NextState="2" TransitionType="1" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="500" Name="General -> Ever -> Attack" />	
 	<Automata Number="16"  Priority="0" CurrentState="1" NextState="1" TransitionType="0" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="1000" Name="Move -> Never -> Move to" />	
 	<Automata Number="16"  Priority="1" CurrentState="1" NextState="2" TransitionType="1" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="500" Name="Move -> Ever -> Attack" />	
@@ -283,7 +283,7 @@
 <!-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
 	<Automata Number="17"  Priority="0" CurrentState="0" NextState="1" TransitionType="0" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="1000" Name="General -> Never -> Move to" />
 	<Automata Number="17"  Priority="1" CurrentState="0" NextState="1" TransitionType="2" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="1000" Name="General -> Enemy only -> Move to" />	
-	<Automata Number="17"  Priority="2" CurrentState="0" NextState="7" TransitionRate="5" TransitionRate="100" TransitionValueType="-1" TransitionValue="25"	DelayTime="1000" Name="General -> Low HP -> AI" />
+	<Automata Number="17"  Priority="2" CurrentState="0" NextState="7" TransitionType="5" TransitionRate="100" TransitionValueType="-1" TransitionValue="25"	DelayTime="1000" Name="General -> Low HP -> AI" />
 	<Automata Number="17"  Priority="3" CurrentState="0" NextState="2" TransitionType="1" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="500" Name="General -> Ever -> Attack" />	
 	<Automata Number="17"  Priority="0" CurrentState="1" NextState="1" TransitionType="0" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="1000" Name="Move -> Never -> Move to" />	
 	<Automata Number="17"  Priority="1" CurrentState="1" NextState="2" TransitionType="1" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="500" Name="Move -> Ever -> Attack" />	
@@ -300,7 +300,7 @@
 <!-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
 	<Automata Number="18"  Priority="0" CurrentState="0" NextState="1" TransitionType="0" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="1000" Name="General -> Never -> Move to" />
 	<Automata Number="18"  Priority="1" CurrentState="0" NextState="1" TransitionType="2" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="1000" Name="General -> Enemy only -> Move to" />	
-	<Automata Number="18"  Priority="2" CurrentState="0" NextState="7" TransitionRate="5" TransitionRate="100" TransitionValueType="-1" TransitionValue="10"	DelayTime="1000" Name="General -> Low HP -> AI" />
+	<Automata Number="18"  Priority="2" CurrentState="0" NextState="7" TransitionType="5" TransitionRate="100" TransitionValueType="-1" TransitionValue="10"	DelayTime="1000" Name="General -> Low HP -> AI" />
 	<Automata Number="18"  Priority="3" CurrentState="0" NextState="2" TransitionType="1" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="500" Name="General -> Ever -> Attack" />	
 	<Automata Number="18"  Priority="0" CurrentState="1" NextState="1" TransitionType="0" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="1000" Name="Move -> Never -> Move to" />	
 	<Automata Number="18"  Priority="1" CurrentState="1" NextState="2" TransitionType="1" TransitionRate="100" TransitionValueType="-1" TransitionValue="-1"    DelayTime="500" Name="Move -> Ever -> Attack" />	

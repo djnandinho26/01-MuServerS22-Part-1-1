@@ -32,6 +32,7 @@ void CProhibitedSymbols::LoadSymbolFile(LPSTR szFile)
 		pwText = new wchar_t[dwNum];
 		MultiByteToWideChar(CP_UTF8, 0, restrictsymbol.attribute("Symbol").as_string(), -1, pwText, dwNum);
 		std::wstring wStr = pwText;
+		delete[] pwText;
 		data.system[0] = restrictsymbol.attribute("Chat").as_int();
 		data.system[1] = restrictsymbol.attribute("CharName").as_int();
 		data.system[2] = restrictsymbol.attribute("GuildName").as_int();

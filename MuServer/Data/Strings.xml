@@ -24,4 +24,5 @@
 	<String Id="12" Tag="Lemuria Mage" />
 	<String Id="13" Tag="Illusion Knight" />
 	<String Id="14" Tag="Alchemist" />
+	<String Id="15" Tag="Crusader" />
 </ChangeClassCMD>

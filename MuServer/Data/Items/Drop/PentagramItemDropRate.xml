@@ -27,10 +27,10 @@
 //	Count: Count of Sockets
 //	OpenRate: Chance rate to use specified record, n/10000 - sum in column must be equal to 10000
 //	OpenSet: Chance rate to select a record from records of same count, the OpenSet must be equal to 10000 for records of same Count value, n/10000
-//---------------------------------------------------------------------------------------------------~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //~~ OpenRate values must be set ascending - down from lowest to highest, repeated values are allowed
 //~~ OpenSet values for same Count must be set descending - down from highest to lowest, records of OpenSet = 0 are ignored, despite OpenRate is greater than 0
-//---------------------------------------------------------------------------------------------------~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
 //	SlotRate1: Chance of Pentagram item drop with 1 socket, n/10000
 //	SlotRate2: Chance of Pentagram item drop with 2 socket, n/10000

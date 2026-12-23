@@ -1121,7 +1121,7 @@ void DSExt_MixLostItemInfo(SDHP_REQ_MIX_LOST_ITEM_INFO * aRecv)
 		SQLPOINTER pToken;
 
 		SQLBindParameter(Query.m_hStmt, 1, SQL_PARAM_INPUT, SQL_C_BINARY, SQL_LONGVARBINARY, sizeof(aRecv->btItemInfo), 0, (SQLPOINTER)1, 0, &cbValueSize);
-		cbValueSize = SQL_LEN_DATA_AT_EXEC(sizeof(aRecv->btItemInfo));
+		cbValueSize = SQL_LEN_DATA_AT_EXEC((SQLLEN)sizeof(aRecv->btItemInfo));
 
 		if ( SQLExecute(Query.m_hStmt) == SQL_ERROR )
 		{
