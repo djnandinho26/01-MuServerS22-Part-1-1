@@ -60,6 +60,7 @@ void CDarkSpirit::Init()
 	this->m_dwLastAttackTime = 0;
 	this->m_iMasterIndex = -1;
 	this->m_iTargetIndex = -1;
+	this->m_ActionMode = PetItem_Mode_Normal;
 	this->m_pPetItem = NULL;
 }
 
@@ -132,7 +133,9 @@ void CDarkSpirit::Run()
 		return;
 	}
 
-	if ( this->m_dwLastAttackTime > GetTickCount() )
+	DWORD dwNow = GetTickCount();
+
+	if ( this->m_dwLastAttackTime != 0 && (int)(dwNow - this->m_dwLastAttackTime) < 0 )
 	{
 		LeaveCriticalSection(&this->m_SpiritCriti);
 		return;
@@ -145,7 +148,21 @@ void CDarkSpirit::Run()
 		nAttackSpeed += lpObj->m_PlayerData->m_MPSkillOpt.iMpsIncDarkSpiritAttackSpeed;
 	}
 
-	this->m_dwLastAttackTime = ( GetTickCount() + 1500 ) - ( nAttackSpeed * 10 );
+	double dBaseDelay = 1500.0;
+	double dMinDelay = 500.0;
+	g_FormulaData.GetValue(FORMULA_TYPE_PET_ITEM, 24, NULL, 0, dBaseDelay);
+	g_FormulaData.GetValue(FORMULA_TYPE_PET_ITEM, 25, NULL, 0, dMinDelay);
+
+	int iBaseDelay = (dBaseDelay > 0.0) ? (int)dBaseDelay : 1500;
+	int iMinDelay = (dMinDelay > 0.0) ? (int)dMinDelay : 500;
+	int iAttackDelay = iBaseDelay - ( nAttackSpeed * 10 );
+
+	if ( iAttackDelay < iMinDelay )
+	{
+		iAttackDelay = iMinDelay;
+	}
+
+	this->m_dwLastAttackTime = dwNow + (DWORD)iAttackDelay;
 
 	int iActionMode = this->m_ActionMode;
 	LeaveCriticalSection(&this->m_SpiritCriti);
@@ -295,7 +312,7 @@ void CDarkSpirit::ModeAttackRandom()
 						{
 							dis = gObjCalDistance(lpObj, &gObj[tObjNum]);
 							
-							if ( dis < RAVEN_ATTACK_DISTANCE-2 )
+							if ( dis < RAVEN_ATTACK_DISTANCE )
 							{
 								FindObj[FindObjCount] = tObjNum;
 								FindObjCount++;
@@ -710,7 +727,32 @@ struct PMSG_SEND_PET_ITEM_COMMAND
 	BYTE NumberL;	// 6
 };
 
-void CDarkSpirit::SetMode(ePetItem_Mode mode, int iTargetindex)
+// S19-2+: an equipped Dark Spirit attacks automatically. Restore the default random-attack mode after respawn or a map transition, but never enable it when no usable pet is bound to this Dark Lord.
+void CDarkSpirit::SetAutoModeIfActive()
+{
+	EnterCriticalSection(&this->m_SpiritCriti);
+
+	int masterIndex = this->m_iMasterIndex;
+	bool hasActivePet = masterIndex >= g_ConfigRead.server.GetObjectStartUserIndex() &&
+		masterIndex < g_ConfigRead.server.GetObjectMax() &&
+		this->m_pPetItem != NULL && this->m_pPetItem->m_Durability > 0.0f;
+
+	if (hasActivePet)
+	{
+		LPOBJ lpMaster = &gObj[masterIndex];
+		hasActivePet = gObjIsConnected(masterIndex) && lpMaster->Type == OBJ_USER &&
+			lpMaster->Class == CLASS_DARKLORD;
+	}
+
+	LeaveCriticalSection(&this->m_SpiritCriti);
+
+	if (hasActivePet)
+	{
+		this->SetMode(PetItem_Mode_Attack_Random, -1, true);
+	}
+}
+
+void CDarkSpirit::SetMode(ePetItem_Mode mode, int iTargetindex, bool bForceSend)
 {
 	EnterCriticalSection(&this->m_SpiritCriti);
 
@@ -734,7 +776,13 @@ void CDarkSpirit::SetMode(ePetItem_Mode mode, int iTargetindex)
 		return;
 	}
 
-	if ( mode == PetItem_Mode_Attack_Target || this->m_ActionMode != mode)
+	if (mode != PetItem_Mode_Normal && (this->m_pPetItem == NULL || this->m_pPetItem->m_Durability <= 0.0f))
+	{
+		LeaveCriticalSection(&this->m_SpiritCriti);
+		return;
+	}
+
+	if ( bForceSend == true || mode == PetItem_Mode_Attack_Target || this->m_ActionMode != mode )
 	{
 		if ( mode == PetItem_Mode_Attack_Target )
 		{
@@ -785,12 +833,11 @@ void CDarkSpirit::Set(int aIndex, CItem * pPetItem)
 		return;
 	}
 
+	int prevMaster = this->m_iMasterIndex;
+	CItem * prevPet = this->m_pPetItem;
+	ePetItem_Mode prevMode = this->m_ActionMode;
+	int prevTarget = this->m_iTargetIndex;
 	BOOL bChange = FALSE;
-
-	if ( this->m_iMasterIndex == -1 )
-	{
-		bChange = TRUE;
-	}
 
 	this->Init();
 
@@ -876,11 +923,21 @@ void CDarkSpirit::Set(int aIndex, CItem * pPetItem)
 	this->m_iMasterIndex = aIndex;
 	this->m_pPetItem = pPetItem;
 
+	if ( prevMaster != aIndex || prevPet != pPetItem || prevMode == PetItem_Mode_Normal )
+	{
+		bChange = TRUE;
+	}
+	else
+	{
+		this->m_ActionMode = prevMode;
+		this->m_iTargetIndex = prevTarget;
+	}
+
 	LeaveCriticalSection(&this->m_SpiritCriti);
 
 	if ( bChange != FALSE )
 	{
-		this->SetMode(PetItem_Mode_Attack_Random, -1);	// dump 140395E1F: mode 1
+		this->SetMode(PetItem_Mode_Attack_Random, -1, true);	// dump 140395E1F: mode 1
 	}
 }
 

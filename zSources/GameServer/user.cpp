@@ -3697,7 +3697,15 @@ bool gObjSetCharacter(LPBYTE lpdata, int aIndex)
 
 	if (lpObj->Class == CLASS_DARKLORD && lpObj->m_Index >= g_ConfigRead.server.GetObjectStartUserIndex())
 	{
-		gDarkSpirit[lpObj->m_Index - g_ConfigRead.server.GetObjectStartUserIndex()].SetMode(CDarkSpirit::ePetItem_Mode::PetItem_Mode_Normal, -1);
+		CDarkSpirit & spirit = gDarkSpirit[lpObj->m_Index - g_ConfigRead.server.GetObjectStartUserIndex()];
+		if (spirit.m_pPetItem != NULL && spirit.m_pPetItem->m_Durability > 0.0f)
+		{
+			spirit.SetAutoModeIfActive();
+		}
+		else
+		{
+			spirit.SetMode(CDarkSpirit::ePetItem_Mode::PetItem_Mode_Normal, -1);
+		}
 	}
 
 	// dump 140661576: Plugins\AutoExchange.xml switch restored from the quest byte saved with the character (and its notice)
@@ -20503,7 +20511,7 @@ void gObjSetState()
 
 						if (lpObj->m_PlayerData->ISBOT == false && lpObj->m_Index >= g_ConfigRead.server.GetObjectStartUserIndex())
 						{
-							gDarkSpirit[lpObj->m_Index - g_ConfigRead.server.GetObjectStartUserIndex()].SetMode(CDarkSpirit::ePetItem_Mode::PetItem_Mode_Normal, -1);
+							gDarkSpirit[lpObj->m_Index - g_ConfigRead.server.GetObjectStartUserIndex()].SetAutoModeIfActive();
 						}
 
 						if (gObjSetUserRegenPosition(lpObj) == false)
@@ -23346,7 +23354,7 @@ BOOL gObjMoveGate(int aIndex, int gt)
 
 	if (lpObj->Type == OBJ_USER && lpObj->m_PlayerData->ISBOT == false && lpObj->m_Index >= g_ConfigRead.server.GetObjectStartUserIndex())
 	{
-		gDarkSpirit[lpObj->m_Index- g_ConfigRead.server.GetObjectStartUserIndex()].SetMode(CDarkSpirit::ePetItem_Mode::PetItem_Mode_Normal,-1);
+		gDarkSpirit[lpObj->m_Index- g_ConfigRead.server.GetObjectStartUserIndex()].SetAutoModeIfActive();
 	}
 
 	// dump 14068C434: Blood Castle 1..7 (not the 8th map 52)

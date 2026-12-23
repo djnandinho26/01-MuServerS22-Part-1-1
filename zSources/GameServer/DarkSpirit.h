@@ -69,7 +69,8 @@ public:
   void SetTarget(int aTargetIndex);
   void ReSetTarget(int aTargetIndex);
   void Set(int aIndex, CItem* pPetItem);
-  void SetMode(ePetItem_Mode mode, int iTargetindex);
+  void SetMode(ePetItem_Mode mode, int iTargetindex, bool bForceSend = false);
+  void SetAutoModeIfActive();
   int Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic, int criticaldamage, int iActionType);
   int GetAttackDamage(LPOBJ lpObj, int targetDefense, int criticaldamage);
   int MissCheck(LPOBJ lpObj, LPOBJ lpTargetObj, int skill,  int skillSuccess, int& bAllMiss);
