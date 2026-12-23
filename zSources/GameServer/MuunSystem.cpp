@@ -1116,6 +1116,11 @@ void CMuunSystem::MuunItemDamage(LPOBJ lpObj, INT64 damage)
 
 BOOL CMuunSystem::MuunItemEquipment(int aIndex, int iPos, int iSource)
 {
+	if (ObjectMaxRange(aIndex) == false || iPos < 0 || iPos >= MUUN_INVENTORY_SIZE)
+	{
+		return FALSE;
+	}
+
 	LPOBJ lpObj = &gObj[aIndex];
 
 	if (gObj[aIndex].Type != OBJ_USER)
@@ -1988,6 +1993,11 @@ int CMuunSystem::GetMuunRankOfMuunInfo(int iItemNum)
 
 void CMuunSystem::CGMuunInventoryUseItemRecv(PMSG_USEITEM_MUUN_INVEN *lpMsg, int aIndex)
 {
+	if (!ObjectMaxRange(aIndex) || !gObjIsConnected(aIndex) || gObj[aIndex].Type != OBJ_USER)
+	{
+		return;
+	}
+
 	int iItemUseType = lpMsg->btItemUseType;
 
 	if (gObj[aIndex].m_IfState.use == 1)
@@ -2033,7 +2043,7 @@ void CMuunSystem::CGMuunInventoryUseItemRecv(PMSG_USEITEM_MUUN_INVEN *lpMsg, int
 		return;
 	}
 
-	if (lpMsg->inventoryPos == lpMsg->invenrotyTarget)
+	if (iItemUseType != 3 && lpMsg->inventoryPos == lpMsg->invenrotyTarget)
 	{
 		g_Log.Add("error-L1 : [%s][%s] CGMuunInventoryUseItemRecv()_Pos return %d", gObj[aIndex].AccountID, gObj[aIndex].Name, __LINE__);
 		this->GCMuunInventoryUseItemResult(aIndex, iItemUseType, 1);
@@ -2086,9 +2096,17 @@ void CMuunSystem::CGMuunInventoryUseItemRecv(PMSG_USEITEM_MUUN_INVEN *lpMsg, int
 				return;
 			}
 
-			gObjInventoryItemSet(aIndex, lpMsg->inventoryPos, -1);
-			gObj[aIndex].pInventory[lpMsg->inventoryPos].Clear();
-			GSProtocol.GCInventoryItemDeleteSend(aIndex, lpMsg->inventoryPos, 1);
+			if (gObj[aIndex].pInventory[lpMsg->inventoryPos].m_Durability > 1.0f)
+			{
+				gObj[aIndex].pInventory[lpMsg->inventoryPos].m_Durability -= 1.0f;
+				GSProtocol.GCItemDurSend(aIndex, lpMsg->inventoryPos, (BYTE)gObj[aIndex].pInventory[lpMsg->inventoryPos].m_Durability, 0);
+			}
+			else
+			{
+				gObjInventoryItemSet(aIndex, lpMsg->inventoryPos, -1);
+				gObj[aIndex].pInventory[lpMsg->inventoryPos].Clear();
+				GSProtocol.GCInventoryItemDeleteSend(aIndex, lpMsg->inventoryPos, 1);
+			}
 			GSProtocol.GCMuunItemDurSend(aIndex, lpMsg->invenrotyTarget, -1);
 			g_SeasonPassMng.MissionProgress(aIndex, SEASONPASS_MISSION_REPAIR_TEMPEST_MUUN, 1);	// dump MuunItemLifeGem
 			break;
@@ -2440,7 +2458,7 @@ bool CMuunSystem::MuunItemEnergyGenerator(LPOBJ lpObj, int source, int target)
 		{
 			g_Log.Add("[MuunSystem][EnergyGenerator] [%s][%s] [Mix Success] Source: [%s] Pos[%d] Rank[%d] Level[%d] Serial[%I64d] - Target: [%s] Pos[%d] Serial[%I64d] Dur[%d/%d/%d]",
 				lpObj->AccountID, lpObj->Name, pSItemAttribute->Name, source, lpObj->pMuunInventory[source].m_Durability, lpObj->pMuunInventory[source].m_Level, lpObj->pMuunInventory[source].m_Number,
-				pTItemAttribute->Name, target, lpObj->pInventory[target].m_Number, lpObj->pMuunInventory[target].m_Durability, nEnergy, nMuunDurability);
+				pTItemAttribute->Name, target, lpObj->pMuunInventory[target].m_Number, lpObj->pMuunInventory[target].m_Durability, nEnergy, nMuunDurability);
 		}
 
 		lpObj->pMuunInventory[target].m_Durability = nMuunDurability;
@@ -2456,7 +2474,7 @@ bool CMuunSystem::MuunItemEnergyGenerator(LPOBJ lpObj, int source, int target)
 		{
 			g_Log.Add("[MuunSystem][EnergyGenerator] [%s][%s] [Create Success] Source: [%s] Pos[%d] Rank[%d] Level[%d] Serial[%I64d] - Target: [%s] Pos[%d] Serial[%I64d] Dur[%d/%d/%d]",
 				lpObj->AccountID, lpObj->Name, pSItemAttribute->Name, source, lpObj->pMuunInventory[source].m_Durability, lpObj->pMuunInventory[source].m_Level, lpObj->pMuunInventory[source].m_Number,
-				pTItemAttribute->Name, target, lpObj->pInventory[target].m_Number, lpObj->pMuunInventory[target].m_Durability, nEnergy, nMuunDurability);
+				pTItemAttribute->Name, target, lpObj->pMuunInventory[target].m_Number, lpObj->pMuunInventory[target].m_Durability, nEnergy, nMuunDurability);
 		}
 
 		int iType = ITEMGET(13,240);
@@ -3436,11 +3454,24 @@ void CMuunSystem::CGMuunExchangeItem(PMSG_REQ_MUUN_EXCHANGE *lpMsg, int aIndex)
 		return;
 	}
 
+	if (gObj[aIndex].Type != OBJ_USER || gObj[aIndex].CloseType != -1 || gObj[aIndex].m_IfState.use == 1 || gObj[aIndex].pTransaction == 1)
+	{
+		this->SendMsgMuunExchange(aIndex, 1);
+		return;
+	}
+
 	BYTE nSelect = lpMsg->btSelect;
 
-	if (nSelect >= 10)
+	if (nSelect >= MAX_MUUN_EXCHANGE_INFO)
 	{
 		g_Log.Add("[MuunSystem][MuunExchange][Error][%s][%s] Select Over %d [%s, %d]", gObj[aIndex].AccountID, gObj[aIndex].Name, nSelect, __FILE__, __LINE__);
+		return;
+	}
+
+	int nItemBagIdx = this->m_stMuunExchangeInfo[nSelect].iItemBagIndex;
+	if (nItemBagIdx < 0 || nItemBagIdx >= MAX_MUUN_EXCHANGE_ITEMBAG)
+	{
+		this->SendMsgMuunExchange(aIndex, 1);
 		return;
 	}
 
@@ -3491,7 +3522,18 @@ bool CMuunSystem::GDMuunExchangeInsertInven(LPOBJ lpObj, int iSelect)
 	int iExOption = 0;
 	int nSelect = iSelect;
 
+	if (iSelect < 0 || iSelect >= MAX_MUUN_EXCHANGE_INFO)
+	{
+		return false;
+	}
+
 	int nItemBagIndex = this->m_stMuunExchangeInfo[iSelect].iItemBagIndex;
+
+	if (nItemBagIndex < 0 || nItemBagIndex >= MAX_MUUN_EXCHANGE_ITEMBAG)
+	{
+		return false;
+	}
+
 	int level = 0;
 
 	if (this->m_stMuunExchangeItembag[nItemBagIndex].iMinLv == this->m_stMuunExchangeItembag[nItemBagIndex].iMaxLv)
@@ -3502,7 +3544,7 @@ bool CMuunSystem::GDMuunExchangeInsertInven(LPOBJ lpObj, int iSelect)
 	else
 	{
 		int sub = this->m_stMuunExchangeItembag[nItemBagIndex].iMaxLv- this->m_stMuunExchangeItembag[nItemBagIndex].iMinLv + 1;
-		level = this->m_stMuunExchangeItembag[nItemBagIndex].iMinLv + rand() % sub;
+		level = (sub <= 0) ? this->m_stMuunExchangeItembag[nItemBagIndex].iMinLv : (this->m_stMuunExchangeItembag[nItemBagIndex].iMinLv + rand() % sub);
 	}
 
 	iLevel = level;
@@ -3875,6 +3917,11 @@ void CMuunSystem::CGReqRideSelect(PMSG_MUUN_RIDE_SELECT *lpMsg, int aIndex)
 
 	LPOBJ lpObj = &gObj[aIndex];
 
+	if (lpObj->Type != OBJ_USER)
+	{
+		return;
+	}
+
 	lpObj->m_wDisplayPetItem = -1;
 
 	if ( (lpObj->MapNumber >= MAP_INDEX_CHAOSCASTLE1 && lpObj->MapNumber <= MAP_INDEX_CHAOSCASTLE6) ||
@@ -3885,7 +3932,7 @@ void CMuunSystem::CGReqRideSelect(PMSG_MUUN_RIDE_SELECT *lpMsg, int aIndex)
 
 	for (int i = 0; i < MUUN_INVENTORY_SIZE; i++)
 	{
-		if ( lpObj->pMuunInventory[i].m_Type == lpMsg->wItemNum )
+		if ( lpObj->pMuunInventory[i].IsItem() == TRUE && this->IsMuunItem(lpObj->pMuunInventory[i].m_Type) == TRUE && lpObj->pMuunInventory[i].m_Type == lpMsg->wItemNum )
 		{
 			lpObj->m_wDisplayPetItem = lpObj->pMuunInventory[i].m_Type;
 			break;
@@ -3896,7 +3943,7 @@ void CMuunSystem::CGReqRideSelect(PMSG_MUUN_RIDE_SELECT *lpMsg, int aIndex)
 	{
 		for (int i = INVETORY_WEAR_SIZE; i < MAIN_INVENTORY_SIZE; i++)
 		{
-			if ( lpObj->pInventory[i].m_Type == lpMsg->wItemNum )
+			if ( lpObj->pInventory[i].IsItem() == TRUE && IsRideablePetItem(lpObj->pInventory[i].m_Type) == true && lpObj->pInventory[i].m_Type == lpMsg->wItemNum )
 			{
 				lpObj->m_wDisplayPetItem = lpObj->pInventory[i].m_Type;
 				break;
@@ -3932,7 +3979,10 @@ void CMuunSystem::CGReqRideSelect(PMSG_MUUN_RIDE_SELECT *lpMsg, int aIndex)
 
 	BYTE btPetOption = 0;
 
-	if ( wDisplayPet == ITEMGET(13,37) )
+	if ( wDisplayPet == ITEMGET(13,37) &&
+		 lpObj->m_btInvenPetPos >= INVETORY_WEAR_SIZE && lpObj->m_btInvenPetPos < MAIN_INVENTORY_SIZE &&
+		 lpObj->pInventory[lpObj->m_btInvenPetPos].IsItem() == TRUE &&
+		 lpObj->pInventory[lpObj->m_btInvenPetPos].m_Type == ITEMGET(13,37) )
 	{
 		CItem * lpFenrir = &lpObj->pInventory[lpObj->m_btInvenPetPos];
 
@@ -3949,7 +3999,11 @@ void CMuunSystem::CGReqRideSelect(PMSG_MUUN_RIDE_SELECT *lpMsg, int aIndex)
 			btPetOption = 4;
 		}
 	}
-	else if ( GetItemKindB(wDisplayPet) == 79 && lpObj->pInventory[lpObj->m_btGuardianPetPos].m_Level >= 10 )
+	else if ( GetItemKindB(wDisplayPet) == 79 &&
+		 lpObj->m_btGuardianPetPos >= INVETORY_WEAR_SIZE && lpObj->m_btGuardianPetPos < MAIN_INVENTORY_SIZE &&
+		 lpObj->pInventory[lpObj->m_btGuardianPetPos].IsItem() == TRUE &&
+		 lpObj->pInventory[lpObj->m_btGuardianPetPos].m_Type == wDisplayPet &&
+		 lpObj->pInventory[lpObj->m_btGuardianPetPos].m_Level >= 10 )
 	{
 		btPetOption = 10;
 	}

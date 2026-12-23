@@ -9128,11 +9128,16 @@ bool IsActivatableItem(int iItemType)
 	return false;
 }
 
-// S22 IGC.GameServer_R_dump.exe sub_14069F900: ride pets 13,2..13,4 and 13,37, activated in the inventory with
-// m_JewelOfHarmonyOption 1 (same callers plus CGInventoryEquipment and gObjInventoryInsertItemPos)
+// S22 IGC.GameServer_R_dump.exe sub_14069F900: ride pets 13,2..13,4 and 13,37, spirit pets (Dark Raven / Divine Horse / Divine Spirits)
+// and Guardian Mounts (ItemKindB 79), all activated in the inventory with m_JewelOfHarmonyOption 1
 bool IsRideablePetItem(int iItemType)
 {
 	if ( (iItemType >= ITEMGET(13,2) && iItemType <= ITEMGET(13,4)) || iItemType == ITEMGET(13,37) )
+	{
+		return true;
+	}
+
+	if ( gObjGetSpiritPetType(iItemType) != -1 || GetItemKindB(iItemType) == ITEM_KIND_B_RIDE_PET )
 	{
 		return true;
 	}
@@ -27661,22 +27666,46 @@ void gObjSetExpPetItem(int aIndex, UINT64 exp)
 
 	int iHorsePos = lpObj->m_btDarkHorsePos;
 	int iSpiritPos = lpObj->m_btDarkSpiritPos;
-	int iHorseType = lpObj->pInventory[iHorsePos].m_Type;
-	int iSpiritType = lpObj->pInventory[iSpiritPos].m_Type;
+	int iHorseType = -1;
+	int iSpiritType = -1;
+
+	if (iHorsePos >= INVETORY_WEAR_SIZE && iHorsePos < MAIN_INVENTORY_SIZE &&
+		lpObj->pInventory[iHorsePos].IsItem() == TRUE && lpObj->pInventory[iHorsePos].m_JewelOfHarmonyOption == 1)
+	{
+		iHorseType = lpObj->pInventory[iHorsePos].m_Type;
+	}
+
+	if (iSpiritPos >= INVETORY_WEAR_SIZE && iSpiritPos < MAIN_INVENTORY_SIZE &&
+		lpObj->pInventory[iSpiritPos].IsItem() == TRUE && lpObj->pInventory[iSpiritPos].m_JewelOfHarmonyOption == 1)
+	{
+		iSpiritType = lpObj->pInventory[iSpiritPos].m_Type;
+	}
 
 #define DLPET_EXP(fPercent) ((UINT64)(exp * (fPercent) / 100.0f))
 
-	if (iHorseType == ITEMGET(13, 4))
+	if (iHorseType == ITEMGET(13, 4) && iSpiritType == ITEMGET(13, 5))
 	{
-		if (iSpiritType == ITEMGET(13, 5))
-		{
-			gObjAddExpDLPet(lpObj, iSpiritPos, DLPET_EXP(g_ConfigRead.pet.DarkHorseAndDarkRavenExp), 0);
-			gObjAddExpDLPet(lpObj, iHorsePos, DLPET_EXP(g_ConfigRead.pet.DarkHorseAndDarkRavenExp), 1);
-		}
-		else
-		{
-			gObjAddExpDLPet(lpObj, iHorsePos, DLPET_EXP(g_ConfigRead.pet.DarkHorseExp), 1);
-		}
+		gObjAddExpDLPet(lpObj, iSpiritPos, DLPET_EXP(g_ConfigRead.pet.DarkHorseAndDarkRavenExp), 0);
+		gObjAddExpDLPet(lpObj, iHorsePos, DLPET_EXP(g_ConfigRead.pet.DarkHorseAndDarkRavenExp), 1);
+	}
+	else if (iHorseType == ITEMGET(13, 4) && IsDivineSpirit(iSpiritType) == true)
+	{
+		gObjAddExpDLPet(lpObj, iSpiritPos, DLPET_EXP(g_ConfigRead.pet.DivineHorseAndDivineSpiritExp), 0);
+		gObjAddExpDLPet(lpObj, iHorsePos, DLPET_EXP(g_ConfigRead.pet.DarkHorseAndDarkRavenExp), 1);
+	}
+	else if (iHorseType == ITEMGET(20, 247) && IsDivineSpirit(iSpiritType) == true)
+	{
+		gObjAddExpDLPet(lpObj, iSpiritPos, DLPET_EXP(g_ConfigRead.pet.DivineHorseAndDivineSpiritExp), 0);
+		gObjAddExpDLPet(lpObj, iHorsePos, DLPET_EXP(g_ConfigRead.pet.DivineHorseAndDivineSpiritExp), 1);
+	}
+	else if (iHorseType == ITEMGET(20, 247) && iSpiritType == ITEMGET(13, 5))
+	{
+		gObjAddExpDLPet(lpObj, iSpiritPos, DLPET_EXP(g_ConfigRead.pet.DarkHorseAndDarkRavenExp), 0);
+		gObjAddExpDLPet(lpObj, iHorsePos, DLPET_EXP(g_ConfigRead.pet.DivineHorseAndDivineSpiritExp), 1);
+	}
+	else if (iHorseType == ITEMGET(13, 4))
+	{
+		gObjAddExpDLPet(lpObj, iHorsePos, DLPET_EXP(g_ConfigRead.pet.DarkHorseExp), 1);
 	}
 	else if (iSpiritType == ITEMGET(13, 5))
 	{
@@ -27684,39 +27713,11 @@ void gObjSetExpPetItem(int aIndex, UINT64 exp)
 	}
 	else if (iHorseType == ITEMGET(20, 247))
 	{
-		if (IsDivineSpirit(iSpiritType) == true)
-		{
-			gObjAddExpDLPet(lpObj, iSpiritPos, DLPET_EXP(g_ConfigRead.pet.DivineHorseAndDivineSpiritExp), 0);
-			gObjAddExpDLPet(lpObj, iHorsePos, DLPET_EXP(g_ConfigRead.pet.DivineHorseAndDivineSpiritExp), 1);
-		}
-		else
-		{
-			gObjAddExpDLPet(lpObj, iHorsePos, DLPET_EXP(g_ConfigRead.pet.DivineHorseExp), 1);
-		}
+		gObjAddExpDLPet(lpObj, iHorsePos, DLPET_EXP(g_ConfigRead.pet.DivineHorseExp), 1);
 	}
 	else if (IsDivineSpirit(iSpiritType) == true)
 	{
 		gObjAddExpDLPet(lpObj, iSpiritPos, DLPET_EXP(g_ConfigRead.pet.DivineSpiritExp), 0);
-	}
-
-	// mixed pairs (dump 1406963F5 / 1406966F8): checked after the first block, the types are read again because a pet can
-	// break above
-	iHorseType = lpObj->pInventory[iHorsePos].m_Type;
-	iSpiritType = lpObj->pInventory[iSpiritPos].m_Type;
-
-	if (iHorseType == ITEMGET(13, 4) && IsDivineSpirit(iSpiritType) == true)
-	{
-		gObjAddExpDLPet(lpObj, iSpiritPos, DLPET_EXP(g_ConfigRead.pet.DivineHorseAndDivineSpiritExp), 0);
-		gObjAddExpDLPet(lpObj, iHorsePos, DLPET_EXP(g_ConfigRead.pet.DarkHorseAndDarkRavenExp), 1);
-	}
-
-	iHorseType = lpObj->pInventory[iHorsePos].m_Type;
-	iSpiritType = lpObj->pInventory[iSpiritPos].m_Type;
-
-	if (iHorseType == ITEMGET(20, 247) && iSpiritType == ITEMGET(13, 5))
-	{
-		gObjAddExpDLPet(lpObj, iSpiritPos, DLPET_EXP(g_ConfigRead.pet.DarkHorseAndDarkRavenExp), 0);
-		gObjAddExpDLPet(lpObj, iHorsePos, DLPET_EXP(g_ConfigRead.pet.DivineHorseAndDivineSpiritExp), 1);
 	}
 
 #undef DLPET_EXP

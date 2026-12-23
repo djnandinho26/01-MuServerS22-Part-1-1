@@ -4790,6 +4790,14 @@ bool GameProtocol::CGItemDropRequest(PMSG_ITEMTHROW * lpMsg, int aIndex, BOOL dr
 		pResult.Result = false;
 	}
 
+	if (lpMsg->Ipos >= INVETORY_WEAR_SIZE && lpMsg->Ipos < MAIN_INVENTORY_SIZE && lpObj->pInventory[lpMsg->Ipos].IsItem() == TRUE &&
+		((IsRideablePetItem(lpObj->pInventory[lpMsg->Ipos].m_Type) == true && lpObj->pInventory[lpMsg->Ipos].m_JewelOfHarmonyOption == 1) ||
+		 (IsActivatableItem(lpObj->pInventory[lpMsg->Ipos].m_Type) == true && lpObj->pInventory[lpMsg->Ipos].m_Durability == 254.0f)))
+	{
+		pResult.Result = false;
+		bPKCustomDropMap = false;
+	}
+
 	// Icarus Preventions about Dinorant
 	if ( gObj[aIndex].MapNumber == MAP_INDEX_ICARUS)
 	{
@@ -5620,6 +5628,23 @@ void GameProtocol::CGInventoryItemMove(PMSG_INVENTORYITEMMOVE * lpMsg, int aInde
 	{
 		this->GCItemMoveResultSend(aIndex, -1, 0, (LPBYTE)&ItemInfo);
 		return;
+	}
+
+	if ( lpMsg->sFlag == 0 && source >= INVETORY_WEAR_SIZE && source < MAIN_INVENTORY_SIZE && lpObj->pInventory[source].IsItem() == TRUE )
+	{
+		CItem * lpMoveItem = &lpObj->pInventory[source];
+		bool bActivePetSlot = (source == lpObj->m_btDarkSpiritPos || source == lpObj->m_btInvenPetPos ||
+			source == lpObj->m_btGuardianPetPos || source == lpObj->m_btDarkHorsePos) &&
+			lpMoveItem->m_JewelOfHarmonyOption == 1;
+
+		if ( bActivePetSlot ||
+			(IsRideablePetItem(lpMoveItem->m_Type) == true && lpMoveItem->m_JewelOfHarmonyOption == 1) ||
+			(IsActivatableItem(lpMoveItem->m_Type) == true && lpMoveItem->m_Durability == 254.0f) )
+		{
+			this->GCServerMsgStringSend("You cannot move used item.", aIndex, 1);
+			this->GCItemMoveResultSend(aIndex, -1, 0, (LPBYTE)&ItemInfo);
+			return;
+		}
 	}
 
 	ItemInfo[I_TYPE] = lpMsg->sItemInfo[I_TYPE];
@@ -7135,6 +7160,14 @@ void GameProtocol::CGSellRequestRecv(PMSG_SELLREQUEST * lpMsg, int aIndex)
 	}
 
 	if ( lpObj->m_PlayerData->m_bRestoreItemOpen == true )	// dump 1405E0396: no sale while the restore item window is open (obj+0x1041)
+	{
+		IOCP.DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
+		return;
+	}
+
+	if ( lpMsg->Pos >= INVETORY_WEAR_SIZE && lpMsg->Pos < MAIN_INVENTORY_SIZE && lpObj->pInventory[lpMsg->Pos].IsItem() == TRUE &&
+		((IsRideablePetItem(lpObj->pInventory[lpMsg->Pos].m_Type) == true && lpObj->pInventory[lpMsg->Pos].m_JewelOfHarmonyOption == 1) ||
+		 (IsActivatableItem(lpObj->pInventory[lpMsg->Pos].m_Type) == true && lpObj->pInventory[lpMsg->Pos].m_Durability == 254.0f)) )
 	{
 		IOCP.DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
 		return;
@@ -17682,10 +17715,23 @@ void GameProtocol::CGRequestPetItemCommand(PMSG_REQUEST_PET_ITEM_COMMAND * lpMsg
 
 	LPOBJ lpObj = &gObj[aIndex];
 
-	if ( lpMsg->PetType )
+	if ( lpObj->Type != OBJ_USER || lpObj->Class != CLASS_DARKLORD )
+	{
 		return;
+	}
+
+	if ( lpMsg->PetType || lpMsg->Command > CDarkSpirit::PetItem_Mode_Attack_Target )
+	{
+		return;
+	}
 
 	int iTargetIndex = MAKE_NUMBERW(lpMsg->NumberH, lpMsg->NumberL);
+
+	if ( lpMsg->Command == CDarkSpirit::PetItem_Mode_Attack_Target && ObjectMaxRange(iTargetIndex) == FALSE )
+	{
+		return;
+	}
+
 	gDarkSpirit[aIndex- g_ConfigRead.server.GetObjectStartUserIndex()].ChangeCommand(lpMsg->Command, iTargetIndex);
 }
 
@@ -21303,7 +21349,7 @@ void GameProtocol::CGInventoryEquipment(_tagPMSG_REQ_INVENTORY_EQUIPMENT_ITEM *l
 
 	pMsg.btItemPos = lpMsg->btItemPos;
 
-	if ( lpMsg->btItemPos >= INVENTORY_SIZE )
+	if ( lpMsg->btItemPos < INVETORY_WEAR_SIZE || lpMsg->btItemPos >= MAIN_INVENTORY_SIZE || lpObj->pInventory[lpMsg->btItemPos].IsItem() == FALSE )
 	{
 		return;
 	}
@@ -21315,9 +21361,18 @@ void GameProtocol::CGInventoryEquipment(_tagPMSG_REQ_INVENTORY_EQUIPMENT_ITEM *l
 		(lpItem->m_Durability == 0.0f || (lpItem->IsPeriodItem() == TRUE && lpItem->IsPeriodItemExpire() == TRUE)) )
 	{
 		lpItem->m_JewelOfHarmonyOption = 0;
-		lpObj->m_wInvenPet = -1;
-		lpObj->m_btGuardianPetPos = 0;
 		pMsg.btResult = -1;
+
+		if ( lpObj->m_btGuardianPetPos == lpMsg->btItemPos )
+		{
+			lpObj->m_wInvenPet = -1;
+			lpItem->m_IsValidItem = false;
+			gObjCalCharacter.CalcCharacter(iIndex);
+			g_ExtendedOptionSystem.ApplyItemBuffs(lpObj);
+			gObjMakePreviewCharSet(iIndex);
+			this->GCEquipmentChange(iIndex, lpMsg->btItemPos);
+		}
+
 		IOCP.DataSend(iIndex, (LPBYTE)&pMsg, pMsg.h.size);
 		return;
 	}
@@ -21606,6 +21661,8 @@ void GameProtocol::CGInventoryEquipment(_tagPMSG_REQ_INVENTORY_EQUIPMENT_ITEM *l
 
 INVENPET_END:
 			gObjSetDarkHorsePos(lpObj);
+			gObjCalCharacter.CalcCharacter(iIndex);
+			g_ExtendedOptionSystem.ApplyItemBuffs(lpObj);
 			gObjMakePreviewCharSet(iIndex);
 			this->GCEquipmentChange(iIndex, lpMsg->btItemPos);
 			IOCP.DataSend(iIndex, (LPBYTE)&pMsg, pMsg.h.size);
@@ -21711,6 +21768,8 @@ void GameProtocol::CGInventoryEquipmentGuardian(_tagPMSG_REQ_INVENTORY_EQUIPMENT
 			lpObj->AccountID, lpObj->Name, lpItem->m_Type, lpMsg->btItemPos, lpObj->MapNumber);
 	}
 
+	gObjCalCharacter.CalcCharacter(iIndex);
+	g_ExtendedOptionSystem.ApplyItemBuffs(lpObj);
 	gObjMakePreviewCharSet(iIndex);
 	this->GCEquipmentChange(iIndex, lpMsg->btItemPos);
 	IOCP.DataSend(iIndex, (LPBYTE)&pMsg, pMsg.h.size);

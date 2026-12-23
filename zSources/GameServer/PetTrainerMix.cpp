@@ -197,6 +197,8 @@ void CPetTrainerMix::Load(LPSTR szFile)
 // every material position of the five lists counts for every kind (dump loop over the 75 positions)
 bool CPetTrainerMix::CheckMaterial(LPOBJ lpObj, PMSG_REQ_PETTRAINER_MIX * lpMsg, PETTRAINER_MATERIAL * lpMaterial)
 {
+	bool bUsed[MAIN_INVENTORY_SIZE] = { false };
+
 	for (int k = 0; k < PETTRAINER_MIX_MATERIAL; k++)
 	{
 		if (lpMaterial[k].iItemCode == -1)
@@ -212,8 +214,14 @@ bool CPetTrainerMix::CheckMaterial(LPOBJ lpObj, PMSG_REQ_PETTRAINER_MIX * lpMsg,
 			{
 				int iPos = lpMsg->btMaterialPos[m][s];
 
-				if (iPos < MAIN_INVENTORY_SIZE && lpObj->pInventory[iPos].IsItem() == TRUE && lpObj->pInventory[iPos].m_Type == lpMaterial[k].iItemCode)
+				if (iPos < INVETORY_WEAR_SIZE || iPos >= MAIN_INVENTORY_SIZE || iPos == lpMsg->btMainPos || bUsed[iPos] == true)
 				{
+					continue;
+				}
+
+				if (lpObj->pInventory[iPos].IsItem() == TRUE && lpObj->pInventory[iPos].m_Type == lpMaterial[k].iItemCode && (int)lpObj->pInventory[iPos].m_Durability > 0)
+				{
+					bUsed[iPos] = true;
 					iHave += (int)lpObj->pInventory[iPos].m_Durability;
 				}
 			}
@@ -228,46 +236,60 @@ bool CPetTrainerMix::CheckMaterial(LPOBJ lpObj, PMSG_REQ_PETTRAINER_MIX * lpMsg,
 	return true;
 }
 
-// dump 1402798E0 (one copy per mix): slot by slot (0..14), each list k spends the count of material k on the positions it sends,
-// without checking the item again: an item with more durability than what is left loses that much (41:00 answer, 1405D21D0), the
-// others are deleted and their durability is taken from the count; the positions after the count is spent lose 0
+// Exact 1-to-1 parity with CheckMaterial: consume each material k from unused valid inventory slots across the 75 positions
 void CPetTrainerMix::DeleteMaterial(LPOBJ lpObj, PMSG_REQ_PETTRAINER_MIX * lpMsg, PETTRAINER_MATERIAL * lpMaterial, const char * szMix)
 {
 	int iNeed[PETTRAINER_MIX_MATERIAL];
+	bool bUsed[MAIN_INVENTORY_SIZE] = { false };
 
 	for (int k = 0; k < PETTRAINER_MIX_MATERIAL; k++)
 	{
-		iNeed[k] = lpMaterial[k].iCount;	// dump 140279455: the count of the recipe (0 for an unused material)
+		iNeed[k] = lpMaterial[k].iItemCode == -1 ? 0 : lpMaterial[k].iCount;
 	}
 
-	for (int s = 0; s < PETTRAINER_MIX_SLOT; s++)
+	for (int k = 0; k < PETTRAINER_MIX_MATERIAL; k++)
 	{
-		for (int k = 0; k < PETTRAINER_MIX_MATERIAL; k++)
+		if (lpMaterial[k].iItemCode == -1 || iNeed[k] <= 0)
 		{
-			int iPos = lpMsg->btMaterialPos[k][s];
+			continue;
+		}
 
-			if (iPos >= MAIN_INVENTORY_SIZE)
+		for (int m = 0; m < PETTRAINER_MIX_MATERIAL && iNeed[k] > 0; m++)
+		{
+			for (int s = 0; s < PETTRAINER_MIX_SLOT && iNeed[k] > 0; s++)
 			{
-				continue;
-			}
+				int iPos = lpMsg->btMaterialPos[m][s];
 
-			CItem * lpItem = &lpObj->pInventory[iPos];
-			const char * szName = (lpItem->m_Type >= 0 && lpItem->m_Type < MAX_ITEMS) ? lpItem->GetName() : "";	// guard: the dump reads the name of an empty slot out of the table
+				if (iPos < INVETORY_WEAR_SIZE || iPos >= MAIN_INVENTORY_SIZE || iPos == lpMsg->btMainPos || bUsed[iPos] == true)
+				{
+					continue;
+				}
 
-			if ((float)iNeed[k] < lpItem->m_Durability)
-			{
-				g_Log.Add("[PetTrainerMix][%s] [%s][%s] Minus Durability : %s, InventoryPos : %d, Serial : %I64d", szMix, lpObj->AccountID, lpObj->Name, szName, iPos, lpItem->m_Number);
-				lpItem->m_Durability -= (float)iNeed[k];
-				GSProtocol.GCInventoryItemOneSend(lpObj->m_Index, iPos);
-				iNeed[k] = 0;
-			}
-			else
-			{
-				g_Log.Add("[PetTrainerMix][%s] [%s][%s] Delete ItemName : %s, InventoryPos : %d, Serial : %I64d", szMix, lpObj->AccountID, lpObj->Name, szName, iPos, lpItem->m_Number);
-				iNeed[k] = (int)((float)iNeed[k] - lpItem->m_Durability);
-				gObjInventoryItemSet(lpObj->m_Index, iPos, -1);
-				lpItem->Clear();
-				GSProtocol.GCInventoryItemDeleteSend(lpObj->m_Index, iPos, 1);
+				CItem * lpItem = &lpObj->pInventory[iPos];
+
+				if (lpItem->IsItem() == FALSE || lpItem->m_Type != lpMaterial[k].iItemCode)
+				{
+					continue;
+				}
+
+				bUsed[iPos] = true;
+				const char * szName = (lpItem->m_Type >= 0 && lpItem->m_Type < MAX_ITEMS) ? lpItem->GetName() : "";
+
+				if ((float)iNeed[k] < lpItem->m_Durability)
+				{
+					g_Log.Add("[PetTrainerMix][%s] [%s][%s] Minus Durability : %s, InventoryPos : %d, Serial : %I64d", szMix, lpObj->AccountID, lpObj->Name, szName, iPos, lpItem->m_Number);
+					lpItem->m_Durability -= (float)iNeed[k];
+					GSProtocol.GCInventoryItemOneSend(lpObj->m_Index, iPos);
+					iNeed[k] = 0;
+				}
+				else
+				{
+					g_Log.Add("[PetTrainerMix][%s] [%s][%s] Delete ItemName : %s, InventoryPos : %d, Serial : %I64d", szMix, lpObj->AccountID, lpObj->Name, szName, iPos, lpItem->m_Number);
+					iNeed[k] -= (int)lpItem->m_Durability;
+					gObjInventoryItemSet(lpObj->m_Index, iPos, -1);
+					lpItem->Clear();
+					GSProtocol.GCInventoryItemDeleteSend(lpObj->m_Index, iPos, 1);
+				}
 			}
 		}
 	}
@@ -287,23 +309,30 @@ void CPetTrainerMix::DeleteMainItem(LPOBJ lpObj, int iPos, const char * szMix)
 // it wraps like the dump for huge prices
 bool CPetTrainerMix::PayMoney(LPOBJ lpObj, int iMoney, const char * szMix)
 {
-	int iTax = (int)((unsigned int)iMoney * (unsigned int)g_CastleSiegeSync.GetTaxRateChaos(lpObj->m_Index)) / 100;
-
-	if (iTax < 0)
+	if (iMoney < 0)
 	{
-		iTax = 0;
+		return false;
 	}
 
-	lpObj->ChaosMoney = iMoney + iTax;
+	INT64 i64Tax = ((INT64)iMoney * (INT64)g_CastleSiegeSync.GetTaxRateChaos(lpObj->m_Index)) / 100;
 
-	if (lpObj->ChaosMoney < 0)
+	if (i64Tax < 0)
 	{
-		lpObj->ChaosMoney = 0;
+		i64Tax = 0;
 	}
 
-	int iNeed = lpObj->ChaosMoney;
+	INT64 i64Total = (INT64)iMoney + i64Tax;
 
-	if (lpObj->m_PlayerData->Money < iNeed)
+	if (i64Total < 0 || i64Total > MAX_ZEN)
+	{
+		return false;
+	}
+
+	int iTax = (int)i64Tax;
+	int iNeed = (int)i64Total;
+	lpObj->ChaosMoney = iNeed;
+
+	if (lpObj->m_PlayerData->Money < (UINT)iNeed)
 	{
 		g_Log.Add("[PetTrainerMix][%s] [%s][%s] Inven Mix Not Enough Money [%d] need zen [%d]", szMix, lpObj->AccountID, lpObj->Name,
 			lpObj->m_PlayerData->Money, iNeed);
@@ -333,13 +362,19 @@ BYTE CPetTrainerMix::Mix(LPOBJ lpObj, PMSG_REQ_PETTRAINER_MIX * lpMsg)
 
 	int iMainPos = lpMsg->btMainPos;
 
-	if (iMainPos >= MAIN_INVENTORY_SIZE || lpObj->pInventory[iMainPos].IsItem() == FALSE)
+	if (iMainPos < INVETORY_WEAR_SIZE || iMainPos >= MAIN_INVENTORY_SIZE || lpObj->pInventory[iMainPos].IsItem() == FALSE)
 	{
 		g_Log.Add("[PetTrainerMix] [%s][%s] Invalid Pos Mix Source Item!", lpObj->AccountID, lpObj->Name);
 		return PETTRAINER_RESULT_ERROR;
 	}
 
 	CItem * lpMain = &lpObj->pInventory[iMainPos];
+
+	if (IsRideablePetItem(lpMain->m_Type) == true && lpMain->m_JewelOfHarmonyOption == 1)
+	{
+		g_Log.Add("[PetTrainerMix] [%s][%s] Source Item is currently active!", lpObj->AccountID, lpObj->Name);
+		return PETTRAINER_RESULT_ERROR;
+	}
 
 	if (g_ItemRestriction.IsBlocked(lpObj, lpMain, g_ItemRestriction.m_bAllowPetTrainer) == true)	// dump 1402792A8
 	{
@@ -521,7 +556,7 @@ BYTE CPetTrainerMix::GuardianUpgradeMix(LPOBJ lpObj, PMSG_REQ_PETTRAINER_MIX * l
 
 	for (std::vector<PETTRAINER_CREATION_MIX>::iterator it = this->m_vtGuardianUpgrade.begin(); it != this->m_vtGuardianUpgrade.end(); it++)
 	{
-		if (it->iID == lpMsg->btMixID && it->iMainItem == lpMain->m_Type)
+		if (it->iID == lpMsg->btMixID && it->iMainItem == lpMain->m_Type && it->iMainItemLevel == lpMain->m_Level)
 		{
 			lpMix = &(*it);
 			break;
@@ -782,7 +817,7 @@ BYTE CPetTrainerMix::GuardianOptChange(LPOBJ lpObj, int iGuardianNum, int iGuard
 
 	lpObj->ChaosLock = TRUE;
 
-	if (iGuardianPos >= MAIN_INVENTORY_SIZE)
+	if (iGuardianPos < INVETORY_WEAR_SIZE || iGuardianPos >= MAIN_INVENTORY_SIZE)
 	{
 		lpObj->ChaosLock = FALSE;
 		g_Log.Add("[GuardianChangeOptMix] [%s][%s] Invalid Pos Mix Source Item!", lpObj->AccountID, lpObj->Name);
@@ -790,6 +825,13 @@ BYTE CPetTrainerMix::GuardianOptChange(LPOBJ lpObj, int iGuardianNum, int iGuard
 	}
 
 	CItem * lpGuardian = &lpObj->pInventory[iGuardianPos];
+
+	if (lpGuardian->IsItem() == TRUE && lpGuardian->m_JewelOfHarmonyOption == 1)
+	{
+		lpObj->ChaosLock = FALSE;
+		g_Log.Add("[GuardianChangeOptMix] [%s][%s] Source Item is currently active!", lpObj->AccountID, lpObj->Name);
+		return PETTRAINER_RESULT_ERROR;
+	}
 
 	if (lpGuardian->IsItem() == TRUE && g_ItemRestriction.IsBlocked(lpObj, lpGuardian, g_ItemRestriction.m_bAllowPetTrainer) == true)	// message 846
 	{
@@ -820,7 +862,10 @@ BYTE CPetTrainerMix::GuardianOptChange(LPOBJ lpObj, int iGuardianNum, int iGuard
 	// dump 14027F8FE: the sub item needs 1 durability (its kind is not checked). The dump reads any position 0..255 and only spends a
 	// sub item of the main inventory (14027F94C), so one in the slots 204..238 re-rolled the option for free (original defect):
 	// a sub item past the main inventory is refused here
-	if (iMaterialPos >= MAIN_INVENTORY_SIZE || (int)lpObj->pInventory[iMaterialPos].m_Durability < 1)
+	if (iMaterialPos < INVETORY_WEAR_SIZE || iMaterialPos >= MAIN_INVENTORY_SIZE || iMaterialPos == iGuardianPos ||
+		lpObj->pInventory[iMaterialPos].IsItem() == FALSE || (int)lpObj->pInventory[iMaterialPos].m_Durability < 1 ||
+		(lpMix->iSubItemCat >= 0 && lpMix->iSubItemIndex >= 0 &&
+		 lpObj->pInventory[iMaterialPos].m_Type != ITEMGET(lpMix->iSubItemCat, lpMix->iSubItemIndex)))
 	{
 		lpObj->ChaosLock = FALSE;
 		g_Log.Add("[GuardianChangeOptMix] [%s][%s] Mix Sub Item Not Match!", lpObj->AccountID, lpObj->Name);
@@ -908,7 +953,8 @@ void CPetTrainerMix::CGReqGuardianRepair(PMSG_REQ_GUARDIAN_REPAIR * lpMsg, int a
 	int iGuardianPos = lpMsg->iGuardianPos;
 	int iJewelPos = lpMsg->iJewelPos;
 
-	if (iGuardianPos < 0 || iGuardianPos >= MAIN_INVENTORY_SIZE || iJewelPos < 0 || iJewelPos >= MAIN_INVENTORY_SIZE)
+	if (iGuardianPos < INVETORY_WEAR_SIZE || iGuardianPos >= MAIN_INVENTORY_SIZE ||
+		iJewelPos < INVETORY_WEAR_SIZE || iJewelPos >= MAIN_INVENTORY_SIZE || iGuardianPos == iJewelPos)
 	{
 		return;
 	}
