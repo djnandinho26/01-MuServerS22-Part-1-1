@@ -265,11 +265,19 @@ BEGIN
 
     IF @ExpireDate IS NOT NULL AND @ExpireDate > GETDATE()
     BEGIN
-        SELECT CAST(1 AS INT) AS Result, @VIPType AS [Type], @ExpireDate AS ExpireDate;
+        SELECT CAST(1 AS INT) AS Result,
+               @VIPType AS [Type],
+               CONVERT(VARCHAR(19), @ExpireDate, 120) AS [DateTime],
+               CAST(DATEDIFF(MINUTE, GETDATE(), @ExpireDate) AS INT) AS [Minutes],
+               @ExpireDate AS ExpireDate;
     END
     ELSE
     BEGIN
-        SELECT CAST(0 AS INT) AS Result, CAST(0 AS INT) AS [Type], NULL AS ExpireDate;
+        SELECT CAST(0 AS INT) AS Result,
+               CAST(0 AS INT) AS [Type],
+               '' AS [DateTime],
+               CAST(0 AS INT) AS [Minutes],
+               NULL AS ExpireDate;
     END
 END
 GO

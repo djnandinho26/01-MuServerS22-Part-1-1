@@ -13,22 +13,35 @@
 
 PartyClass::PartyClass()
 {
+	this->m_PartyS = NULL;
+	this->m_pLastLifeSend = NULL;
 	return;
 }
 
 PartyClass::~PartyClass()
 {
+	if (this->m_pLastLifeSend != NULL)
+	{
+		delete [] this->m_pLastLifeSend;
+		this->m_pLastLifeSend = NULL;
+	}
 	return;
 }
 
 void PartyClass::Init()
 {
-	this->m_PartyS = new PARTY_STRUCT[g_ConfigRead.server.GetObjectMaxUser()];
+	int maxUser = g_ConfigRead.server.GetObjectMaxUser();
+	this->m_PartyS = new PARTY_STRUCT[maxUser];
+	this->m_pLastLifeSend = new ULONGLONG[maxUser];
+	memset(this->m_pLastLifeSend, 0, sizeof(ULONGLONG) * maxUser);
 }
 
 void PartyClass::Delete()
 {
 	delete [] this->m_PartyS;
+	this->m_PartyS = NULL;
+	delete [] this->m_pLastLifeSend;
+	this->m_pLastLifeSend = NULL;
 }
 
 BOOL PartyClass::IsParty(int party_number)
@@ -179,6 +192,10 @@ int PartyClass::Create(int usernumber, int dbnumber, int level)
 			memset(this->m_PartyS[n].btMuHelperAssist, 0x00, sizeof(this->m_PartyS[n].btMuHelperAssist));
 			this->m_PartyS[n].bWaitSlot[0] = 1;
 			memcpy(this->m_PartyS[n].szWaitName[0], gObj[usernumber].Name, MAX_ACCOUNT_LEN);
+			if (this->m_pLastLifeSend != NULL)
+			{
+				this->m_pLastLifeSend[n] = 0;
+			}
 			g_Log.Add("[PMATCHING_R][CreateParty] PNum:%d, LeaderIdx:%d, LeaderName:%s", n, usernumber, gObj[usernumber].Name);
 
 			this->m_PartyCount++;
@@ -279,6 +296,10 @@ BOOL PartyClass::Destroy(int party_number)
 	memset(this->m_PartyS[party_number].bWaitSlot, 0x00, sizeof(this->m_PartyS[party_number].bWaitSlot));
 	memset(this->m_PartyS[party_number].szWaitName, 0x00, sizeof(this->m_PartyS[party_number].szWaitName));
 	memset(this->m_PartyS[party_number].btMuHelperAssist, 0x00, sizeof(this->m_PartyS[party_number].btMuHelperAssist));
+	if (this->m_pLastLifeSend != NULL)
+	{
+		this->m_pLastLifeSend[party_number] = 0;
+	}
 	this->m_PartyCount--;
 
 	g_Log.Add("[PMATCHING_R][DestroyParty] PNum:%d", party_number);
@@ -560,6 +581,16 @@ void PartyClass::PartyMemberLifeSend(int party_number)
 	if ( this->IsParty(party_number) == FALSE )
 	{
 		return;
+	}
+
+	if ( this->m_pLastLifeSend != NULL )
+	{
+		ULONGLONG now = GetTickCount64();
+		if ( this->m_pLastLifeSend[party_number] != 0 && (now - this->m_pLastLifeSend[party_number]) < 900 )
+		{
+			return;
+		}
+		this->m_pLastLifeSend[party_number] = now;
 	}
 
 	PMSG_DEFAULT_COUNT pCount;

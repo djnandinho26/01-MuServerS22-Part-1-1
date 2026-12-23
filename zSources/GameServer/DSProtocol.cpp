@@ -994,7 +994,7 @@ static WORD CharListItemNumber(BYTE* lpDbItem, WORD wEmpty)
 		return wEmpty;
 	}
 
-	return (lpDbItem[0] + (lpDbItem[2] & 0x80) * 2) + (lpDbItem[3] & 0xF0) * 32;
+	return (WORD)((lpDbItem[0] + (lpDbItem[2] & 0x80) * 2) + (lpDbItem[3] & 0xF0) * 32 + DBI_GET_TYPE_BIT13(lpDbItem[3]));
 }
 
 // S22 IGC.GameServer_R_dump.exe sub_1403B32F0: list, account locks and bootstrap.

@@ -141,6 +141,38 @@ int GetSkillNumberInex(int type, int Index, int level)
 		{
 			skillnumber = AT_SKILL_DSRINCREASE;
 		}
+		else if (Index == 37) { skillnumber = 283; }
+		else if (Index == 38) { skillnumber = 284; }
+		else if (Index == 39) { skillnumber = 285; }
+		else if (Index == 40) { skillnumber = 286; }
+		else if (Index == 41) { skillnumber = 287; }
+		else if (Index == 42) { skillnumber = 223; }
+		else if (Index == 43) { skillnumber = 224; }
+		else if (Index == 44) { skillnumber = 225; }
+		else if (Index == 45) { skillnumber = 288; }
+		else if (Index == 46) { skillnumber = 289; }
+		else if (Index == 47) { skillnumber = 241; }
+		else if (Index == 48) { skillnumber = 242; }
+		else if (Index == 49) { skillnumber = 243; }
+		else if (Index == 50) { skillnumber = 244; }
+		else if (Index == 51) { skillnumber = 245; }
+		else if (Index == 52) { skillnumber = 246; }
+		else if (Index == 53) { skillnumber = 247; }
+		else if (Index == 54) { skillnumber = 2007; }
+		else if (Index == 55) { skillnumber = 2009; }
+		else if (Index == 56) { skillnumber = 2010; }
+		else if (Index == 57) { skillnumber = 2008; }
+		else if (Index == 58) { skillnumber = 2011; }
+		else if (Index == 59) { skillnumber = 2021; }
+		else if (Index == 63) { skillnumber = 2090; }
+		else if (Index == 64) { skillnumber = 2091; }
+		else if (Index == 65) { skillnumber = 2092; }
+		else if (Index == 66) { skillnumber = 2093; }
+		else if (Index == 67) { skillnumber = 2095; }
+		else if (Index == 68) { skillnumber = 2097; }
+		else if (Index == 69) { skillnumber = 2100; }
+		else if (Index == 70) { skillnumber = 2101; }
+		else if (Index == 71) { skillnumber = 2102; }
 		else if (Index == 72)
 		{
 			skillnumber = AT_SKILL_HOLY_SWEEP;
@@ -250,6 +282,52 @@ int GetSkillNumberInex(int type, int Index, int level)
 		case 277:
 			skillnumber = 279;
 			break;
+		case 87: skillnumber = 2032; break;
+		case 88: skillnumber = 2031; break;
+		case 89: skillnumber = 2028; break;
+		case 90: skillnumber = 2029; break;
+		case 91: skillnumber = 2030; break;
+		case 95: skillnumber = 2036; break;
+		case 98: skillnumber = 2085; break;
+		case 162: skillnumber = 2012; break;
+		case 163: skillnumber = 2013; break;
+		case 164: skillnumber = 2014; break;
+		case 165: skillnumber = 2015; break;
+		case 166: skillnumber = 2016; break;
+		case 167: skillnumber = 2023; break;
+		case 168: skillnumber = 2024; break;
+		case 169: skillnumber = 2025; break;
+		case 170: skillnumber = 2026; break;
+		case 171: skillnumber = 2027; break;
+		case 289: skillnumber = 723; break;
+		case 290: skillnumber = 724; break;
+		case 291: skillnumber = 725; break;
+		case 292: skillnumber = 726; break;
+		case 293: skillnumber = 727; break;
+		case 295: skillnumber = 729; break;
+		case 296: skillnumber = 730; break;
+		case 297: skillnumber = 731; break;
+		case 298: skillnumber = 732; break;
+		case 299: skillnumber = 733; break;
+		case 300: skillnumber = 734; break;
+		case 303: skillnumber = 737; break;
+		case 305: skillnumber = 739; break;
+		case 413: skillnumber = 282; break;
+		case 476: skillnumber = 292; break;
+		case 477: skillnumber = 293; break;
+		case 478: skillnumber = 295; break;
+		case 479: skillnumber = 294; break;
+		case 482: skillnumber = 297; break;
+		case 485: skillnumber = 1500; break;
+		case 486: skillnumber = 1501; break;
+		case 487: skillnumber = 1502; break;
+		case 488: skillnumber = 1503; break;
+		case 491: skillnumber = 2001; break;
+		case 492: skillnumber = 2002; break;
+		case 493: skillnumber = 2003; break;
+		case 494: skillnumber = 2004; break;
+		case 495: skillnumber = 2005; break;
+		case 498: skillnumber = 2006; break;
 		}
 	}
 

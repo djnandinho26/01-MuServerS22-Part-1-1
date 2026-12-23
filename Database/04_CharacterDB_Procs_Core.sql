@@ -1,4 +1,4 @@
-/* ============================================================================
+﻿/* ============================================================================
    MU Online Season 22 Part 1-1 (IGC Server Suite)
    04_CharacterDB_Procs_Core.sql - Stored Procedures Core (CharacterDB)
    Aplicar em: [MuOnline] e [BattleCore]
@@ -13,17 +13,38 @@ IF OBJECT_ID(N'dbo.IGC_AddPartyMember', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_AddPartyMember];
 GO
 CREATE PROCEDURE dbo.[IGC_AddPartyMember]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL
+    @LeaderName     VARCHAR(128) = NULL,
+    @MemberName     VARCHAR(128) = NULL,
+    @Channel        INT = 0,
+    @Level          INT = 1,
+    @Class          INT = 0,
+    @EnergyElf      INT = 0,
+    @MuHelperAssist INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DECLARE @PartyId INT = NULL;
+    SELECT @PartyId = Id FROM dbo.IGC_PartyInfo WHERE LeaderName = @LeaderName;
+    IF @PartyId IS NULL
+    BEGIN
+        SELECT CAST(-1 AS INT) AS Result;
+        RETURN;
+    END
+
+    IF EXISTS (SELECT 1 FROM dbo.IGC_PartyMember WHERE PartyId = @PartyId AND UserName = @MemberName)
+        UPDATE dbo.IGC_PartyMember
+        SET Channel = ISNULL(@Channel, 0), cLevel = ISNULL(@Level, 1), [Class] = ISNULL(@Class, 0),
+            IsEnergyElf = ISNULL(@EnergyElf, 0), IsMuHelperAssist = ISNULL(@MuHelperAssist, 0), IsOnline = 1
+        WHERE PartyId = @PartyId AND UserName = @MemberName;
+    ELSE
+        INSERT INTO dbo.IGC_PartyMember (PartyId, UserName, Channel, cLevel, [Class], IsLeader, IsEnergyElf, IsMuHelperAssist, IsOnline, LastChangeTime)
+        VALUES (@PartyId, @MemberName, ISNULL(@Channel, 0), ISNULL(@Level, 1), ISNULL(@Class, 0), 0, ISNULL(@EnergyElf, 0), ISNULL(@MuHelperAssist, 0), 1, DATEDIFF(SECOND, '1970-01-01', GETUTCDATE()));
+
+    UPDATE dbo.IGC_PartyInfo
+    SET UserCount = (SELECT COUNT(1) FROM dbo.IGC_PartyMember WHERE PartyId = @PartyId)
+    WHERE Id = @PartyId;
+
+    SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -289,12 +310,20 @@ IF OBJECT_ID(N'dbo.IGC_ChangePartyLeader', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ChangePartyLeader];
 GO
 CREATE PROCEDURE dbo.[IGC_ChangePartyLeader]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL
+    @LeaderName    VARCHAR(128) = NULL,
+    @NewLeaderName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DECLARE @PartyId INT = NULL;
+    SELECT @PartyId = Id FROM dbo.IGC_PartyInfo WHERE LeaderName = @LeaderName;
+    IF @PartyId IS NOT NULL
+    BEGIN
+        UPDATE dbo.IGC_PartyMember SET IsLeader = 0 WHERE PartyId = @PartyId;
+        UPDATE dbo.IGC_PartyMember SET IsLeader = 1 WHERE PartyId = @PartyId AND UserName = @NewLeaderName;
+        UPDATE dbo.IGC_PartyInfo SET LeaderName = @NewLeaderName WHERE Id = @PartyId;
+    END
+    SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -302,12 +331,20 @@ IF OBJECT_ID(N'dbo.IGC_CheckPartyMatchingEnergyElf', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_CheckPartyMatchingEnergyElf];
 GO
 CREATE PROCEDURE dbo.[IGC_CheckPartyMatchingEnergyElf]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL
+    @LeaderName VARCHAR(128) = NULL,
+    @EnergyElf  INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [result];
+    DECLARE @Req INT = 0, @Has INT = 0;
+    SELECT @Req = EnergyElfRequire, @Has = IsEnergyElfInParty
+    FROM dbo.IGC_PartyMatching
+    WHERE PartyLeaderName = @LeaderName;
+
+    IF @Req = 1 AND @Has = 0 AND ISNULL(@EnergyElf, 0) = 0
+        SELECT CAST(1 AS INT) AS [result];
+    ELSE
+        SELECT CAST(0 AS INT) AS [result];
 END
 GO
 
@@ -315,14 +352,23 @@ IF OBJECT_ID(N'dbo.IGC_ConnectPartyMember', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ConnectPartyMember];
 GO
 CREATE PROCEDURE dbo.[IGC_ConnectPartyMember]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 BIGINT = NULL
+    @LeaderName VARCHAR(128) = NULL,
+    @MemberName VARCHAR(128) = NULL,
+    @Channel    INT = 0,
+    @Now        BIGINT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DECLARE @PartyId INT = NULL;
+    SELECT @PartyId = Id FROM dbo.IGC_PartyInfo WHERE LeaderName = @LeaderName;
+    IF @PartyId IS NOT NULL
+    BEGIN
+        UPDATE dbo.IGC_PartyMember
+        SET Channel = ISNULL(@Channel, 0), IsOnline = 1, LastChangeTime = ISNULL(@Now, 0)
+        WHERE PartyId = @PartyId AND UserName = @MemberName;
+        UPDATE dbo.IGC_PartyInfo SET LastUseDateConvert = ISNULL(@Now, 0) WHERE Id = @PartyId;
+    END
+    SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -330,16 +376,31 @@ IF OBJECT_ID(N'dbo.IGC_CreateParty', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_CreateParty];
 GO
 CREATE PROCEDURE dbo.[IGC_CreateParty]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 BIGINT = NULL
+    @LeaderName VARCHAR(128) = NULL,
+    @Channel    INT = 0,
+    @Level      INT = 1,
+    @Class      INT = 0,
+    @EnergyElf  INT = 0,
+    @Now        BIGINT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DECLARE @OldId INT = NULL;
+    SELECT @OldId = Id FROM dbo.IGC_PartyInfo WHERE LeaderName = @LeaderName;
+    IF @OldId IS NOT NULL
+    BEGIN
+        DELETE FROM dbo.IGC_PartyMember WHERE PartyId = @OldId;
+        DELETE FROM dbo.IGC_PartyInfo WHERE Id = @OldId;
+    END
+
+    INSERT INTO dbo.IGC_PartyInfo (LeaderName, Channel, UserCount, LastUseDateConvert)
+    VALUES (@LeaderName, ISNULL(@Channel, 0), 1, ISNULL(@Now, 0));
+    DECLARE @PartyId INT = SCOPE_IDENTITY();
+
+    INSERT INTO dbo.IGC_PartyMember (PartyId, UserName, Channel, cLevel, [Class], IsLeader, IsEnergyElf, IsMuHelperAssist, IsOnline, LastChangeTime)
+    VALUES (@PartyId, @LeaderName, ISNULL(@Channel, 0), ISNULL(@Level, 1), ISNULL(@Class, 0), 1, ISNULL(@EnergyElf, 0), 0, 1, ISNULL(@Now, 0));
+
+    SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -347,10 +408,11 @@ IF OBJECT_ID(N'dbo.IGC_DelGuildMatchingWaitState', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_DelGuildMatchingWaitState];
 GO
 CREATE PROCEDURE dbo.[IGC_DelGuildMatchingWaitState]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_GuildMatchingWait WHERE ApplicantName = @Name;
     RETURN 0;
 END
 GO
@@ -359,12 +421,21 @@ IF OBJECT_ID(N'dbo.IGC_DelPartyMember', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_DelPartyMember];
 GO
 CREATE PROCEDURE dbo.[IGC_DelPartyMember]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL
+    @LeaderName VARCHAR(128) = NULL,
+    @MemberName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DECLARE @PartyId INT = NULL;
+    SELECT @PartyId = Id FROM dbo.IGC_PartyInfo WHERE LeaderName = @LeaderName;
+    IF @PartyId IS NOT NULL
+    BEGIN
+        DELETE FROM dbo.IGC_PartyMember WHERE PartyId = @PartyId AND UserName = @MemberName;
+        UPDATE dbo.IGC_PartyInfo
+        SET UserCount = (SELECT COUNT(1) FROM dbo.IGC_PartyMember WHERE PartyId = @PartyId)
+        WHERE Id = @PartyId;
+    END
+    SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -375,6 +446,8 @@ CREATE PROCEDURE dbo.[IGC_DeleteAllPartyMatchingList]
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_PartyMatchingWait;
+    DELETE FROM dbo.IGC_PartyMatching;
     RETURN 0;
 END
 GO
@@ -404,11 +477,12 @@ IF OBJECT_ID(N'dbo.IGC_DeleteGuideQuestInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_DeleteGuideQuestInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_DeleteGuideQuestInfo]
-    @p1 INT = NULL,
-    @p2 INT = NULL
+    @CharacterId INT = 0,
+    @QuestId     INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_GuideQuestInfo WHERE CharacterId = @CharacterId AND quest_id = @QuestId;
     RETURN 0;
 END
 GO
@@ -417,10 +491,12 @@ IF OBJECT_ID(N'dbo.IGC_DeleteGuildMatchingData', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_DeleteGuildMatchingData];
 GO
 CREATE PROCEDURE dbo.[IGC_DeleteGuildMatchingData]
-    @p1 INT = NULL
+    @GuildNum INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_GuildMatching WHERE GuildNum = @GuildNum;
+    DELETE FROM dbo.IGC_GuildMatchingWait WHERE GuildNum = @GuildNum;
     SELECT CAST(0 AS INT) AS [Result];
 END
 GO
@@ -429,11 +505,12 @@ IF OBJECT_ID(N'dbo.IGC_DeleteMuQuestInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_DeleteMuQuestInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_DeleteMuQuestInfo]
-    @p1 INT = NULL,
-    @p2 INT = NULL
+    @CharacterId INT = 0,
+    @QuestId     INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_MuQuestInfo WHERE CharacterId = @CharacterId AND quest_id = @QuestId;
     RETURN 0;
 END
 GO
@@ -442,11 +519,20 @@ IF OBJECT_ID(N'dbo.IGC_DeleteParty', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_DeleteParty];
 GO
 CREATE PROCEDURE dbo.[IGC_DeleteParty]
-    @p1 VARCHAR(128) = NULL
+    @LeaderName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DECLARE @PartyId INT = NULL;
+    SELECT @PartyId = Id FROM dbo.IGC_PartyInfo WHERE LeaderName = @LeaderName;
+    IF @PartyId IS NOT NULL
+    BEGIN
+        DELETE FROM dbo.IGC_PartyMember WHERE PartyId = @PartyId;
+        DELETE FROM dbo.IGC_PartyInfo WHERE Id = @PartyId;
+    END
+    DELETE FROM dbo.IGC_PartyMatching WHERE PartyLeaderName = @LeaderName;
+    DELETE FROM dbo.IGC_PartyMatchingWait WHERE LeaderName = @LeaderName;
+    SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -454,10 +540,12 @@ IF OBJECT_ID(N'dbo.IGC_DeletePartyMatchingList', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_DeletePartyMatchingList];
 GO
 CREATE PROCEDURE dbo.[IGC_DeletePartyMatchingList]
-    @p1 VARCHAR(128) = NULL
+    @LeaderName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_PartyMatching WHERE PartyLeaderName = @LeaderName;
+    DELETE FROM dbo.IGC_PartyMatchingWait WHERE LeaderName = @LeaderName;
     RETURN 0;
 END
 GO
@@ -466,10 +554,11 @@ IF OBJECT_ID(N'dbo.IGC_DeleteWaitPartyMatchingList', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_DeleteWaitPartyMatchingList];
 GO
 CREATE PROCEDURE dbo.[IGC_DeleteWaitPartyMatchingList]
-    @p1 VARCHAR(128) = NULL
+    @MemberName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_PartyMatchingWait WHERE MemberName = @MemberName;
     RETURN 0;
 END
 GO
@@ -478,13 +567,22 @@ IF OBJECT_ID(N'dbo.IGC_DisconnectPartyMember', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_DisconnectPartyMember];
 GO
 CREATE PROCEDURE dbo.[IGC_DisconnectPartyMember]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 BIGINT = NULL
+    @LeaderName VARCHAR(128) = NULL,
+    @MemberName VARCHAR(128) = NULL,
+    @Now        BIGINT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DECLARE @PartyId INT = NULL;
+    SELECT @PartyId = Id FROM dbo.IGC_PartyInfo WHERE LeaderName = @LeaderName;
+    IF @PartyId IS NOT NULL
+    BEGIN
+        UPDATE dbo.IGC_PartyMember
+        SET IsOnline = 0, LastChangeTime = ISNULL(@Now, 0)
+        WHERE PartyId = @PartyId AND UserName = @MemberName;
+        UPDATE dbo.IGC_PartyInfo SET LastUseDateConvert = ISNULL(@Now, 0) WHERE Id = @PartyId;
+    END
+    SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -492,11 +590,14 @@ IF OBJECT_ID(N'dbo.IGC_GensAbuseLoad', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GensAbuseLoad];
 GO
 CREATE PROCEDURE dbo.[IGC_GensAbuseLoad]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST('' AS VARCHAR(64)) AS [KillName], CAST(0 AS INT) AS [KillCount];
+    SELECT TOP 10 TargetName AS [KillName], KillCount AS [KillCount]
+    FROM dbo.IGC_GensAbuse
+    WHERE Name = @Name
+    ORDER BY KillCount DESC;
 END
 GO
 
@@ -504,12 +605,16 @@ IF OBJECT_ID(N'dbo.IGC_GensAbuseSave', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GensAbuseSave];
 GO
 CREATE PROCEDURE dbo.[IGC_GensAbuseSave]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL
+    @Name       VARCHAR(128) = NULL,
+    @TargetName VARCHAR(128) = NULL,
+    @KillCount  INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_GensAbuse WHERE Name = @Name AND TargetName = @TargetName)
+        UPDATE dbo.IGC_GensAbuse SET KillCount = ISNULL(@KillCount, 0) WHERE Name = @Name AND TargetName = @TargetName;
+    ELSE
+        INSERT INTO dbo.IGC_GensAbuse (Name, TargetName, KillCount) VALUES (@Name, @TargetName, ISNULL(@KillCount, 0));
     RETURN 0;
 END
 GO
@@ -559,10 +664,13 @@ IF OBJECT_ID(N'dbo.IGC_GensReward', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GensReward];
 GO
 CREATE PROCEDURE dbo.[IGC_GensReward]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    UPDATE dbo.IGC_Gens
+    SET Reward = 2
+    WHERE Name = @Name;
     RETURN 0;
 END
 GO
@@ -571,11 +679,16 @@ IF OBJECT_ID(N'dbo.IGC_GensRewardCheck', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GensRewardCheck];
 GO
 CREATE PROCEDURE dbo.[IGC_GensRewardCheck]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [Class], CAST(0 AS INT) AS [Reward];
+    DECLARE @Class INT = 0;
+    DECLARE @Reward INT = 0;
+    SELECT @Class = [Class], @Reward = Reward
+    FROM dbo.IGC_Gens
+    WHERE Name = @Name;
+    SELECT ISNULL(@Class, 0) AS [Class], ISNULL(@Reward, 0) AS [Reward];
 END
 GO
 
@@ -618,11 +731,11 @@ IF OBJECT_ID(N'dbo.IGC_GetGuildMatchingAcceptNRejectInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetGuildMatchingAcceptNRejectInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_GetGuildMatchingAcceptNRejectInfo]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [State];
+    SELECT [State] FROM dbo.IGC_GuildMatchingWait WHERE ApplicantName = @Name;
 END
 GO
 
@@ -630,12 +743,16 @@ IF OBJECT_ID(N'dbo.IGC_GetGuildMatchingList', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetGuildMatchingList];
 GO
 CREATE PROCEDURE dbo.[IGC_GetGuildMatchingList]
-    @p1 INT = NULL,
-    @p2 INT = NULL
+    @Page     INT = 1,
+    @PageSize INT = 9
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DECLARE @Offset INT = CASE WHEN ISNULL(@Page, 1) > 1 THEN (@Page - 1) * ISNULL(@PageSize, 9) ELSE 0 END;
+    SELECT identNo, GuildName, GuildMasterName, GuildNum, GuildMasterLevel, GuildMemberCnt, Memo, GensType, [Description], ReqMinLevel, ReqMaxLevel, GuildAverageLevel
+    FROM dbo.IGC_GuildMatching
+    ORDER BY identNo DESC
+    OFFSET @Offset ROWS FETCH NEXT ISNULL(@PageSize, 9) ROWS ONLY;
 END
 GO
 
@@ -646,7 +763,7 @@ CREATE PROCEDURE dbo.[IGC_GetGuildMatchingListCount]
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST(0 AS INT) AS [Count];
+    SELECT COUNT(1) AS [Count] FROM dbo.IGC_GuildMatching;
 END
 GO
 
@@ -654,13 +771,18 @@ IF OBJECT_ID(N'dbo.IGC_GetGuildMatchingListKeyword', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetGuildMatchingListKeyword];
 GO
 CREATE PROCEDURE dbo.[IGC_GetGuildMatchingListKeyword]
-    @p1 INT = NULL,
-    @p2 INT = NULL,
-    @p3 VARCHAR(128) = NULL
+    @Page     INT = 1,
+    @PageSize INT = 9,
+    @Keyword  VARCHAR(128) = ''
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DECLARE @Offset INT = CASE WHEN ISNULL(@Page, 1) > 1 THEN (@Page - 1) * ISNULL(@PageSize, 9) ELSE 0 END;
+    SELECT identNo, GuildName, GuildMasterName, GuildNum, GuildMasterLevel, GuildMemberCnt, Memo, GensType, [Description], ReqMinLevel, ReqMaxLevel, GuildAverageLevel
+    FROM dbo.IGC_GuildMatching
+    WHERE GuildName LIKE '%' + ISNULL(@Keyword, '') + '%' OR Memo LIKE '%' + ISNULL(@Keyword, '') + '%' OR [Description] LIKE '%' + ISNULL(@Keyword, '') + '%'
+    ORDER BY identNo DESC
+    OFFSET @Offset ROWS FETCH NEXT ISNULL(@PageSize, 9) ROWS ONLY;
 END
 GO
 
@@ -668,11 +790,11 @@ IF OBJECT_ID(N'dbo.IGC_GetGuildMatchingRegCheck', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetGuildMatchingRegCheck];
 GO
 CREATE PROCEDURE dbo.[IGC_GetGuildMatchingRegCheck]
-    @p1 INT = NULL
+    @GuildNum INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [Count];
+    SELECT COUNT(1) AS [Count] FROM dbo.IGC_GuildMatching WHERE GuildNum = @GuildNum;
 END
 GO
 
@@ -680,12 +802,12 @@ IF OBJECT_ID(N'dbo.IGC_GetGuildMatchingWaitState', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetGuildMatchingWaitState];
 GO
 CREATE PROCEDURE dbo.[IGC_GetGuildMatchingWaitState]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL
+    @Name  VARCHAR(128) = NULL,
+    @Dummy INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [State];
+    SELECT [State] FROM dbo.IGC_GuildMatchingWait WHERE ApplicantName = @Name;
 END
 GO
 
@@ -693,11 +815,14 @@ IF OBJECT_ID(N'dbo.IGC_GetGuildMatchingWaitStateList', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetGuildMatchingWaitStateList];
 GO
 CREATE PROCEDURE dbo.[IGC_GetGuildMatchingWaitStateList]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST('' AS VARCHAR(64)) AS [GuildName], CAST('' AS VARCHAR(64)) AS [GuildMasterName];
+    SELECT g.GuildName, g.GuildMasterName
+    FROM dbo.IGC_GuildMatchingWait w
+    INNER JOIN dbo.IGC_GuildMatching g ON g.GuildNum = w.GuildNum
+    WHERE w.ApplicantName = @Name;
 END
 GO
 
@@ -705,11 +830,11 @@ IF OBJECT_ID(N'dbo.IGC_GetPartyMatchingLeaderTitle', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetPartyMatchingLeaderTitle];
 GO
 CREATE PROCEDURE dbo.[IGC_GetPartyMatchingLeaderTitle]
-    @p1 VARCHAR(128) = NULL
+    @LeaderName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST('' AS VARCHAR(64)) AS [Title];
+    SELECT Title FROM dbo.IGC_PartyMatching WHERE PartyLeaderName = @LeaderName;
 END
 GO
 
@@ -717,12 +842,16 @@ IF OBJECT_ID(N'dbo.IGC_GetPartyMatchingList', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetPartyMatchingList];
 GO
 CREATE PROCEDURE dbo.[IGC_GetPartyMatchingList]
-    @p1 INT = NULL,
-    @p2 INT = NULL
+    @Page     INT = 1,
+    @PageSize INT = 6
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DECLARE @Offset INT = CASE WHEN ISNULL(@Page, 1) > 1 THEN (@Page - 1) * ISNULL(@PageSize, 6) ELSE 0 END;
+    SELECT PartyLeaderName, Title, MinLevel, MaxLevel, CurMemberCount, UsePassWord, GensType
+    FROM dbo.IGC_PartyMatching
+    ORDER BY PartyLeaderName
+    OFFSET @Offset ROWS FETCH NEXT ISNULL(@PageSize, 6) ROWS ONLY;
 END
 GO
 
@@ -733,7 +862,7 @@ CREATE PROCEDURE dbo.[IGC_GetPartyMatchingListCount]
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST(0 AS INT) AS [Count];
+    SELECT COUNT(1) AS [Count] FROM dbo.IGC_PartyMatching;
 END
 GO
 
@@ -741,15 +870,23 @@ IF OBJECT_ID(N'dbo.IGC_GetPartyMatchingListJoinAble', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetPartyMatchingListJoinAble];
 GO
 CREATE PROCEDURE dbo.[IGC_GetPartyMatchingListJoinAble]
-    @p1 INT = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL
+    @Level     INT = 1,
+    @GensType  INT = 0,
+    @EnergyElf INT = 0,
+    @Page      INT = 1,
+    @PageSize  INT = 6
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DECLARE @Offset INT = CASE WHEN ISNULL(@Page, 1) > 1 THEN (@Page - 1) * ISNULL(@PageSize, 6) ELSE 0 END;
+    SELECT PartyLeaderName, Title, MinLevel, MaxLevel, CurMemberCount, UsePassWord, GensType
+    FROM dbo.IGC_PartyMatching
+    WHERE CurMemberCount < 5
+      AND @Level BETWEEN MinLevel AND MaxLevel
+      AND (GensType = 0 OR GensType = @GensType)
+      AND (EnergyElfRequire = 0 OR IsEnergyElfInParty = 1 OR @EnergyElf = 1)
+    ORDER BY PartyLeaderName
+    OFFSET @Offset ROWS FETCH NEXT ISNULL(@PageSize, 6) ROWS ONLY;
 END
 GO
 
@@ -757,13 +894,18 @@ IF OBJECT_ID(N'dbo.IGC_GetPartyMatchingListJoinAbleTotalCount', N'P') IS NOT NUL
     DROP PROCEDURE dbo.[IGC_GetPartyMatchingListJoinAbleTotalCount];
 GO
 CREATE PROCEDURE dbo.[IGC_GetPartyMatchingListJoinAbleTotalCount]
-    @p1 INT = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL
+    @Level     INT = 1,
+    @GensType  INT = 0,
+    @EnergyElf INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST(0 AS INT) AS [Count];
+    SELECT COUNT(1) AS [Count]
+    FROM dbo.IGC_PartyMatching
+    WHERE CurMemberCount < 5
+      AND @Level BETWEEN MinLevel AND MaxLevel
+      AND (GensType = 0 OR GensType = @GensType)
+      AND (EnergyElfRequire = 0 OR IsEnergyElfInParty = 1 OR @EnergyElf = 1);
 END
 GO
 
@@ -771,13 +913,18 @@ IF OBJECT_ID(N'dbo.IGC_GetPartyMatchingListKeyword', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetPartyMatchingListKeyword];
 GO
 CREATE PROCEDURE dbo.[IGC_GetPartyMatchingListKeyword]
-    @p1 INT = NULL,
-    @p2 INT = NULL,
-    @p3 VARCHAR(128) = NULL
+    @Page     INT = 1,
+    @PageSize INT = 6,
+    @Keyword  VARCHAR(128) = ''
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DECLARE @Offset INT = CASE WHEN ISNULL(@Page, 1) > 1 THEN (@Page - 1) * ISNULL(@PageSize, 6) ELSE 0 END;
+    SELECT PartyLeaderName, Title, MinLevel, MaxLevel, CurMemberCount, UsePassWord, GensType
+    FROM dbo.IGC_PartyMatching
+    WHERE Title LIKE '%' + ISNULL(@Keyword, '') + '%' OR PartyLeaderName LIKE '%' + ISNULL(@Keyword, '') + '%'
+    ORDER BY PartyLeaderName
+    OFFSET @Offset ROWS FETCH NEXT ISNULL(@PageSize, 6) ROWS ONLY;
 END
 GO
 
@@ -785,11 +932,13 @@ IF OBJECT_ID(N'dbo.IGC_GetPartyMatchingPassWordInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetPartyMatchingPassWordInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_GetPartyMatchingPassWordInfo]
-    @p1 VARCHAR(128) = NULL
+    @LeaderName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST('' AS VARCHAR(64)) AS [Title], CAST('' AS VARCHAR(64)) AS [PassWord], CAST(0 AS INT) AS [UsePassWord], CAST(0 AS INT) AS [AcceptType], CAST(0 AS INT) AS [MinLevel], CAST(0 AS INT) AS [MaxLevel], CAST(0 AS INT) AS [GensType];
+    SELECT Title, [PassWord], UsePassWord, AcceptType, MinLevel, MaxLevel, GensType
+    FROM dbo.IGC_PartyMatching
+    WHERE PartyLeaderName = @LeaderName;
 END
 GO
 
@@ -797,13 +946,21 @@ IF OBJECT_ID(N'dbo.IGC_GetPartyMatchingRandom', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetPartyMatchingRandom];
 GO
 CREATE PROCEDURE dbo.[IGC_GetPartyMatchingRandom]
-    @p1 INT = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL
+    @Level     INT = 1,
+    @EnergyElf INT = 0,
+    @GensType  INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST('' AS VARCHAR(64)) AS [PartyLeaderName], CAST('' AS VARCHAR(64)) AS [Title], CAST(0 AS INT) AS [MinLevel], CAST(0 AS INT) AS [MaxLevel], CAST(0 AS INT) AS [CurMemberCount], CAST(0 AS INT) AS [UsePassWord], CAST(0 AS INT) AS [GensType];
+    SELECT TOP 1 PartyLeaderName, Title, MinLevel, MaxLevel, CurMemberCount, UsePassWord, GensType
+    FROM dbo.IGC_PartyMatching
+    WHERE CurMemberCount < 5
+      AND UsePassWord = 0
+      AND AcceptType = 0
+      AND @Level BETWEEN MinLevel AND MaxLevel
+      AND (GensType = 0 OR GensType = @GensType)
+      AND (EnergyElfRequire = 0 OR IsEnergyElfInParty = 1 OR @EnergyElf = 1)
+    ORDER BY NEWID();
 END
 GO
 
@@ -811,11 +968,11 @@ IF OBJECT_ID(N'dbo.IGC_GetPartyMatchingWaitList', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetPartyMatchingWaitList];
 GO
 CREATE PROCEDURE dbo.[IGC_GetPartyMatchingWaitList]
-    @p1 VARCHAR(128) = NULL
+    @MemberName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST('' AS VARCHAR(64)) AS [LeaderName];
+    SELECT LeaderName FROM dbo.IGC_PartyMatchingWait WHERE MemberName = @MemberName;
 END
 GO
 
@@ -823,11 +980,13 @@ IF OBJECT_ID(N'dbo.IGC_GetPartyMatchingWaitListForLeader', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetPartyMatchingWaitListForLeader];
 GO
 CREATE PROCEDURE dbo.[IGC_GetPartyMatchingWaitListForLeader]
-    @p1 VARCHAR(128) = NULL
+    @LeaderName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST('' AS VARCHAR(64)) AS [MemberName], CAST(0 AS INT) AS [Class], CAST(0 AS INT) AS [MemberLevel], CAST(0 AS INT) AS [JoinType];
+    SELECT MemberName, [Class], MemberLevel, JoinType
+    FROM dbo.IGC_PartyMatchingWait
+    WHERE LeaderName = @LeaderName;
 END
 GO
 
@@ -835,11 +994,13 @@ IF OBJECT_ID(N'dbo.IGC_GetPartyMatchingWaitMemberInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetPartyMatchingWaitMemberInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_GetPartyMatchingWaitMemberInfo]
-    @p1 VARCHAR(128) = NULL
+    @MemberName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [Class], CAST(0 AS INT) AS [MemberLevel], CAST(0 AS INT) AS [MemberEnergyElf], CAST(0 AS INT) AS [MemberMuHelperAssist];
+    SELECT [Class], MemberLevel, MemberEnergyElf, MemberMuHelperAssist
+    FROM dbo.IGC_PartyMatchingWait
+    WHERE MemberName = @MemberName;
 END
 GO
 
@@ -847,12 +1008,14 @@ IF OBJECT_ID(N'dbo.IGC_GetWaitGuildMatching', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_GetWaitGuildMatching];
 GO
 CREATE PROCEDURE dbo.[IGC_GetWaitGuildMatching]
-    @p1 INT = NULL,
-    @p2 INT = NULL
+    @GuildNum INT = 0,
+    @State    INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [ApplicantClass], CAST(0 AS INT) AS [ApplicantLevel], CAST('' AS VARCHAR(64)) AS [ApplicantName];
+    SELECT ApplicantClass, ApplicantLevel, ApplicantName
+    FROM dbo.IGC_GuildMatchingWait
+    WHERE GuildNum = @GuildNum AND [State] = @State;
 END
 GO
 
@@ -1121,20 +1284,36 @@ IF OBJECT_ID(N'dbo.IGC_InsertGuildMatchingList', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_InsertGuildMatchingList];
 GO
 CREATE PROCEDURE dbo.[IGC_InsertGuildMatchingList]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 VARCHAR(128) = NULL,
-    @p7 INT = NULL,
-    @p8 VARCHAR(128) = NULL,
-    @p9 INT = NULL,
-    @p10 INT = NULL,
-    @p11 INT = NULL
+    @GuildName         VARCHAR(128) = NULL,
+    @GuildMasterName   VARCHAR(128) = NULL,
+    @GuildNum          INT = 0,
+    @GuildMasterLevel  INT = 1,
+    @GuildMemberCnt    INT = 1,
+    @Memo              VARCHAR(128) = '',
+    @GensType          INT = 0,
+    @Description       VARCHAR(128) = '',
+    @ReqMinLevel       INT = 1,
+    @ReqMaxLevel       INT = 1800,
+    @GuildAverageLevel INT = 1
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_GuildMatching WHERE GuildNum = @GuildNum)
+        UPDATE dbo.IGC_GuildMatching
+        SET GuildName = LEFT(ISNULL(@GuildName, ''), 8),
+            GuildMasterName = LEFT(ISNULL(@GuildMasterName, ''), 10),
+            GuildMasterLevel = ISNULL(@GuildMasterLevel, 1),
+            GuildMemberCnt = ISNULL(@GuildMemberCnt, 1),
+            Memo = LEFT(ISNULL(@Memo, ''), 40),
+            GensType = ISNULL(@GensType, 0),
+            [Description] = LEFT(ISNULL(@Description, ''), 100),
+            ReqMinLevel = ISNULL(@ReqMinLevel, 1),
+            ReqMaxLevel = ISNULL(@ReqMaxLevel, 1800),
+            GuildAverageLevel = ISNULL(@GuildAverageLevel, 1)
+        WHERE GuildNum = @GuildNum;
+    ELSE
+        INSERT INTO dbo.IGC_GuildMatching (GuildNum, GuildName, GuildMasterName, GuildMasterLevel, GuildMemberCnt, Memo, GensType, [Description], ReqMinLevel, ReqMaxLevel, GuildAverageLevel)
+        VALUES (@GuildNum, LEFT(ISNULL(@GuildName, ''), 8), LEFT(ISNULL(@GuildMasterName, ''), 10), ISNULL(@GuildMasterLevel, 1), ISNULL(@GuildMemberCnt, 1), LEFT(ISNULL(@Memo, ''), 40), ISNULL(@GensType, 0), LEFT(ISNULL(@Description, ''), 100), ISNULL(@ReqMinLevel, 1), ISNULL(@ReqMaxLevel, 1800), ISNULL(@GuildAverageLevel, 1));
     RETURN 0;
 END
 GO
@@ -1143,14 +1322,17 @@ IF OBJECT_ID(N'dbo.IGC_InsertGuildMatchingWaitList', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_InsertGuildMatchingWaitList];
 GO
 CREATE PROCEDURE dbo.[IGC_InsertGuildMatchingWaitList]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL
+    @GuildNum       INT = 0,
+    @ApplicantName  VARCHAR(128) = NULL,
+    @ApplicantClass INT = 0,
+    @ApplicantLevel INT = 1,
+    @State          INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_GuildMatchingWait WHERE ApplicantName = @ApplicantName;
+    INSERT INTO dbo.IGC_GuildMatchingWait (GuildNum, ApplicantName, ApplicantClass, ApplicantLevel, [State])
+    VALUES (@GuildNum, @ApplicantName, ISNULL(@ApplicantClass, 0), ISNULL(@ApplicantLevel, 1), ISNULL(@State, 0));
     RETURN 0;
 END
 GO
@@ -1159,24 +1341,37 @@ IF OBJECT_ID(N'dbo.IGC_InsertPartyMatchingList', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_InsertPartyMatchingList];
 GO
 CREATE PROCEDURE dbo.[IGC_InsertPartyMatchingList]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL,
-    @p9 INT = NULL,
-    @p10 INT = NULL,
-    @p11 INT = NULL,
-    @p12 INT = NULL,
-    @p13 INT = NULL,
-    @p14 INT = NULL
+    @LeaderName         VARCHAR(128) = NULL,
+    @Title              VARCHAR(128) = NULL,
+    @Password           VARCHAR(128) = NULL,
+    @MinLevel           INT = 1,
+    @MaxLevel           INT = 1800,
+    @Count              INT = 1,
+    @IsEnergyElfInParty INT = 0,
+    @UsePassword        INT = 0,
+    @AcceptType         INT = 0,
+    @Channel            INT = 0,
+    @GensType           INT = 0,
+    @EnergyElfRequire   INT = 0,
+    @LeaderLevel        INT = 1,
+    @LeaderClass        INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST(0 AS INT) AS [result];
+    IF EXISTS (SELECT 1 FROM dbo.IGC_PartyMatching WHERE PartyLeaderName = @LeaderName)
+        UPDATE dbo.IGC_PartyMatching
+        SET Title = ISNULL(@Title, ''), [PassWord] = ISNULL(@Password, ''),
+            MinLevel = ISNULL(@MinLevel, 1), MaxLevel = ISNULL(@MaxLevel, 1800),
+            CurMemberCount = ISNULL(@Count, 1), IsEnergyElfInParty = ISNULL(@IsEnergyElfInParty, 0),
+            UsePassWord = ISNULL(@UsePassword, 0), AcceptType = ISNULL(@AcceptType, 0),
+            Channel = ISNULL(@Channel, 0), GensType = ISNULL(@GensType, 0),
+            EnergyElfRequire = ISNULL(@EnergyElfRequire, 0), LeaderLevel = ISNULL(@LeaderLevel, 1),
+            LeaderClass = ISNULL(@LeaderClass, 0)
+        WHERE PartyLeaderName = @LeaderName;
+    ELSE
+        INSERT INTO dbo.IGC_PartyMatching (PartyLeaderName, Title, [PassWord], MinLevel, MaxLevel, CurMemberCount, IsEnergyElfInParty, UsePassWord, AcceptType, Channel, GensType, EnergyElfRequire, LeaderLevel, LeaderClass)
+        VALUES (@LeaderName, ISNULL(@Title, ''), ISNULL(@Password, ''), ISNULL(@MinLevel, 1), ISNULL(@MaxLevel, 1800), ISNULL(@Count, 1), ISNULL(@IsEnergyElfInParty, 0), ISNULL(@UsePassword, 0), ISNULL(@AcceptType, 0), ISNULL(@Channel, 0), ISNULL(@GensType, 0), ISNULL(@EnergyElfRequire, 0), ISNULL(@LeaderLevel, 1), ISNULL(@LeaderClass, 0));
+    SELECT CAST(0 AS INT) AS [result];
 END
 GO
 
@@ -1184,17 +1379,20 @@ IF OBJECT_ID(N'dbo.IGC_InsertWaitPartyMatching', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_InsertWaitPartyMatching];
 GO
 CREATE PROCEDURE dbo.[IGC_InsertWaitPartyMatching]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL
+    @LeaderName     VARCHAR(128) = NULL,
+    @MemberName     VARCHAR(128) = NULL,
+    @Class          INT = 0,
+    @Level          INT = 1,
+    @DBNumber       INT = 0,
+    @EnergyElf      INT = 0,
+    @MuHelperAssist INT = 0,
+    @JoinType       INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_PartyMatchingWait WHERE MemberName = @MemberName;
+    INSERT INTO dbo.IGC_PartyMatchingWait (LeaderName, MemberName, [Class], MemberLevel, DBNumber, MemberEnergyElf, MemberMuHelperAssist, JoinType)
+    VALUES (@LeaderName, @MemberName, ISNULL(@Class, 0), ISNULL(@Level, 1), ISNULL(@DBNumber, 0), ISNULL(@EnergyElf, 0), ISNULL(@MuHelperAssist, 0), ISNULL(@JoinType, 0));
     SELECT CAST(0 AS INT) AS [result];
 END
 GO
@@ -1203,11 +1401,14 @@ IF OBJECT_ID(N'dbo.IGC_IsApplicantListGuildMatching', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_IsApplicantListGuildMatching];
 GO
 CREATE PROCEDURE dbo.[IGC_IsApplicantListGuildMatching]
-    @p1 INT = NULL
+    @GuildNum INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST(0 AS INT) AS [result];
+    IF EXISTS (SELECT 1 FROM dbo.IGC_GuildMatchingWait WHERE GuildNum = @GuildNum AND [State] = 0)
+        SELECT CAST(1 AS INT) AS [result];
+    ELSE
+        SELECT CAST(0 AS INT) AS [result];
 END
 GO
 
@@ -1218,7 +1419,8 @@ CREATE PROCEDURE dbo.[IGC_LoadPartyInfo]
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [Id], CAST('' AS VARCHAR(64)) AS [LeaderName], CAST(0 AS INT) AS [UserCount], CAST(0 AS BIGINT) AS [LastUseDateConvert];
+    SELECT Id, LeaderName, UserCount, LastUseDateConvert
+    FROM dbo.IGC_PartyInfo;
 END
 GO
 
@@ -1226,11 +1428,13 @@ IF OBJECT_ID(N'dbo.IGC_LoadPartyMemberInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_LoadPartyMemberInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_LoadPartyMemberInfo]
-    @p1 INT = NULL
+    @PartyId INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST('' AS VARCHAR(64)) AS [UserName], CAST(0 AS INT) AS [cLevel], CAST(0 AS INT) AS [Class], CAST(0 AS INT) AS [IsLeader], CAST(0 AS INT) AS [IsEnergyElf], CAST(0 AS INT) AS [IsMuHelperAssist];
+    SELECT UserName, cLevel, [Class], IsLeader, IsEnergyElf, IsMuHelperAssist
+    FROM dbo.IGC_PartyMember
+    WHERE PartyId = @PartyId;
 END
 GO
 
@@ -1238,12 +1442,14 @@ IF OBJECT_ID(N'dbo.IGC_LuckyItemDelete', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_LuckyItemDelete];
 GO
 CREATE PROCEDURE dbo.[IGC_LuckyItemDelete]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 BIGINT = NULL
+    @Name       VARCHAR(128) = NULL,
+    @ItemCode   INT = 0,
+    @ItemSerial BIGINT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_LuckyItem
+    WHERE Name = @Name AND ItemCode = @ItemCode AND ItemSerial = @ItemSerial;
     RETURN 0;
 END
 GO
@@ -1252,14 +1458,21 @@ IF OBJECT_ID(N'dbo.IGC_LuckyItemInsert', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_LuckyItemInsert];
 GO
 CREATE PROCEDURE dbo.[IGC_LuckyItemInsert]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 BIGINT = NULL,
-    @p5 INT = NULL
+    @UserGuid        INT = 0,
+    @Name            VARCHAR(128) = NULL,
+    @ItemCode        INT = 0,
+    @ItemSerial      BIGINT = 0,
+    @DurabilitySmall INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_LuckyItem WHERE Name = @Name AND ItemCode = @ItemCode AND ItemSerial = @ItemSerial)
+        UPDATE dbo.IGC_LuckyItem
+        SET UserGuid = ISNULL(@UserGuid, 0), DurabilitySmall = ISNULL(@DurabilitySmall, 0)
+        WHERE Name = @Name AND ItemCode = @ItemCode AND ItemSerial = @ItemSerial;
+    ELSE
+        INSERT INTO dbo.IGC_LuckyItem (UserGuid, Name, ItemCode, ItemSerial, DurabilitySmall)
+        VALUES (ISNULL(@UserGuid, 0), @Name, ISNULL(@ItemCode, 0), ISNULL(@ItemSerial, 0), ISNULL(@DurabilitySmall, 0));
     RETURN 0;
 END
 GO
@@ -1268,11 +1481,13 @@ IF OBJECT_ID(N'dbo.IGC_LuckyItemSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_LuckyItemSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_LuckyItemSelect]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [ItemCode], CAST(0 AS BIGINT) AS [ItemSerial], CAST(0 AS INT) AS [DurabilitySmall] WHERE 1 = 0;
+    SELECT ItemCode, ItemSerial, DurabilitySmall
+    FROM dbo.IGC_LuckyItem
+    WHERE Name = @Name;
 END
 GO
 
@@ -1318,11 +1533,13 @@ IF OBJECT_ID(N'dbo.IGC_PartyMatchingInfoLoad', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PartyMatchingInfoLoad];
 GO
 CREATE PROCEDURE dbo.[IGC_PartyMatchingInfoLoad]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST('' AS VARCHAR(64)) AS [Title], CAST('' AS VARCHAR(64)) AS [PassWord], CAST(0 AS INT) AS [MinLevel], CAST(0 AS INT) AS [MaxLevel], CAST(0 AS INT) AS [UsePassWord], CAST(0 AS INT) AS [AcceptType], CAST(0 AS INT) AS [EnergyElfRequire];
+    SELECT Title, [PassWord], MinLevel, MaxLevel, UsePassWord, AcceptType, EnergyElfRequire
+    FROM dbo.IGC_PartyMatchingSettings
+    WHERE Name = @Name;
 END
 GO
 
@@ -1330,18 +1547,28 @@ IF OBJECT_ID(N'dbo.IGC_PartyMatchingInfoSave', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PartyMatchingInfoSave];
 GO
 CREATE PROCEDURE dbo.[IGC_PartyMatchingInfoSave]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL
+    @Name             VARCHAR(128) = NULL,
+    @Title            VARCHAR(128) = NULL,
+    @Password         VARCHAR(128) = NULL,
+    @MinLevel         INT = 1,
+    @MaxLevel         INT = 1800,
+    @UsePassword      INT = 0,
+    @AcceptType       INT = 0,
+    @EnergyElfRequire INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_PartyMatchingSettings WHERE Name = @Name)
+        UPDATE dbo.IGC_PartyMatchingSettings
+        SET Title = ISNULL(@Title, ''), [PassWord] = ISNULL(@Password, ''),
+            MinLevel = ISNULL(@MinLevel, 1), MaxLevel = ISNULL(@MaxLevel, 1800),
+            UsePassWord = ISNULL(@UsePassword, 0), AcceptType = ISNULL(@AcceptType, 0),
+            EnergyElfRequire = ISNULL(@EnergyElfRequire, 0)
+        WHERE Name = @Name;
+    ELSE
+        INSERT INTO dbo.IGC_PartyMatchingSettings (Name, Title, [PassWord], MinLevel, MaxLevel, UsePassWord, AcceptType, EnergyElfRequire)
+        VALUES (@Name, ISNULL(@Title, ''), ISNULL(@Password, ''), ISNULL(@MinLevel, 1), ISNULL(@MaxLevel, 1800), ISNULL(@UsePassword, 0), ISNULL(@AcceptType, 0), ISNULL(@EnergyElfRequire, 0));
+    SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -1349,11 +1576,12 @@ IF OBJECT_ID(N'dbo.IGC_PeriodBuffDelete', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PeriodBuffDelete];
 GO
 CREATE PROCEDURE dbo.[IGC_PeriodBuffDelete]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL
+    @Name      VARCHAR(128) = NULL,
+    @BuffIndex INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_PeriodBuff WHERE Name = @Name AND BuffIndex = @BuffIndex;
     RETURN 0;
 END
 GO
@@ -1362,15 +1590,22 @@ IF OBJECT_ID(N'dbo.IGC_PeriodBuffInsert', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PeriodBuffInsert];
 GO
 CREATE PROCEDURE dbo.[IGC_PeriodBuffInsert]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 BIGINT = NULL
+    @Name        VARCHAR(128) = NULL,
+    @BuffIndex   INT = 0,
+    @EffectType1 INT = 0,
+    @EffectType2 INT = 0,
+    @Duration    INT = 0,
+    @ExpireDate  BIGINT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_PeriodBuff WHERE Name = @Name AND BuffIndex = @BuffIndex)
+        UPDATE dbo.IGC_PeriodBuff
+        SET EffectType1 = ISNULL(@EffectType1, 0), EffectType2 = ISNULL(@EffectType2, 0), Duration = ISNULL(@Duration, 0), ExpireDate = ISNULL(@ExpireDate, 0)
+        WHERE Name = @Name AND BuffIndex = @BuffIndex;
+    ELSE
+        INSERT INTO dbo.IGC_PeriodBuff (Name, BuffIndex, EffectType1, EffectValue1, EffectType2, EffectValue2, Duration, ExpireDate)
+        VALUES (@Name, ISNULL(@BuffIndex, 0), ISNULL(@EffectType1, 0), 0, ISNULL(@EffectType2, 0), 0, ISNULL(@Duration, 0), ISNULL(@ExpireDate, 0));
     RETURN 0;
 END
 GO
@@ -1379,11 +1614,13 @@ IF OBJECT_ID(N'dbo.IGC_PeriodBuffSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PeriodBuffSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_PeriodBuffSelect]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [BuffIndex], CAST(0 AS INT) AS [EffectType1], CAST(0 AS INT) AS [EffectType2], CAST(0 AS INT) AS [ExpireDate] WHERE 1 = 0;
+    SELECT BuffIndex, EffectType1, EffectType2, ExpireDate
+    FROM dbo.IGC_PeriodBuff
+    WHERE Name = @Name;
 END
 GO
 
@@ -1391,15 +1628,17 @@ IF OBJECT_ID(N'dbo.IGC_PeriodItemDeleteEx', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PeriodItemDeleteEx];
 GO
 CREATE PROCEDURE dbo.[IGC_PeriodItemDeleteEx]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 BIGINT = NULL
+    @UserGuid   INT = 0,
+    @Name       VARCHAR(128) = NULL,
+    @ItemCode   INT = 0,
+    @ItemType   INT = 0,
+    @SerialCode BIGINT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DELETE FROM dbo.IGC_PeriodItem
+    WHERE UserGUID = @UserGuid AND Name = @Name AND ItemCode = @ItemCode AND ItemType = @ItemType AND SerialCode = @SerialCode;
+    SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -1407,12 +1646,15 @@ IF OBJECT_ID(N'dbo.IGC_PeriodItemExpiredItemSelectEx', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PeriodItemExpiredItemSelectEx];
 GO
 CREATE PROCEDURE dbo.[IGC_PeriodItemExpiredItemSelectEx]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL
+    @UserGuid INT = 0,
+    @Name     VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [ItemCode], CAST(0 AS BIGINT) AS [SerialCode] WHERE 1 = 0;
+    DECLARE @Now BIGINT = DATEDIFF(SECOND, '1970-01-01', GETUTCDATE());
+    SELECT ItemCode, SerialCode
+    FROM dbo.IGC_PeriodItem
+    WHERE UserGUID = @UserGuid AND Name = @Name AND UsedInfo = 1 AND ExpireDateConvert > 0 AND ExpireDateConvert <= @Now;
 END
 GO
 
@@ -1420,21 +1662,38 @@ IF OBJECT_ID(N'dbo.IGC_PeriodItemInsertEx', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PeriodItemInsertEx];
 GO
 CREATE PROCEDURE dbo.[IGC_PeriodItemInsertEx]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 BIGINT = NULL,
-    @p9 INT = NULL,
-    @p10 BIGINT = NULL,
-    @p11 BIGINT = NULL
+    @UserGuid          INT = 0,
+    @Name              VARCHAR(128) = NULL,
+    @ItemType          INT = 0,
+    @ItemCode          INT = 0,
+    @OptionType        INT = 0,
+    @EffectType1       INT = 0,
+    @EffectType2       INT = 0,
+    @SerialCode        BIGINT = 0,
+    @Duration          INT = 0,
+    @BuyDateConvert    BIGINT = 0,
+    @ExpireDateConvert BIGINT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_PeriodItem WHERE UserGUID = @UserGuid AND Name = @Name AND ItemCode = @ItemCode AND ItemType = @ItemType AND SerialCode = @SerialCode)
+    BEGIN
+        UPDATE dbo.IGC_PeriodItem
+        SET OptionType = ISNULL(@OptionType, 0),
+            EffectType1 = ISNULL(@EffectType1, 0),
+            EffectType2 = ISNULL(@EffectType2, 0),
+            Duration = ISNULL(@Duration, 0),
+            BuyDateConvert = ISNULL(@BuyDateConvert, 0),
+            ExpireDateConvert = ISNULL(@ExpireDateConvert, 0),
+            UsedInfo = 1
+        WHERE UserGUID = @UserGuid AND Name = @Name AND ItemCode = @ItemCode AND ItemType = @ItemType AND SerialCode = @SerialCode;
+    END
+    ELSE
+    BEGIN
+        INSERT INTO dbo.IGC_PeriodItem (UserGUID, Name, ItemType, ItemCode, OptionType, EffectType1, EffectType2, SerialCode, Duration, BuyDateConvert, ExpireDateConvert, UsedInfo)
+        VALUES (ISNULL(@UserGuid, 0), @Name, ISNULL(@ItemType, 0), ISNULL(@ItemCode, 0), ISNULL(@OptionType, 0), ISNULL(@EffectType1, 0), ISNULL(@EffectType2, 0), ISNULL(@SerialCode, 0), ISNULL(@Duration, 0), ISNULL(@BuyDateConvert, 0), ISNULL(@ExpireDateConvert, 0), 1);
+    END
+    SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -1442,12 +1701,15 @@ IF OBJECT_ID(N'dbo.IGC_PeriodItemSelectEx', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PeriodItemSelectEx];
 GO
 CREATE PROCEDURE dbo.[IGC_PeriodItemSelectEx]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL
+    @UserGuid INT = 0,
+    @Name     VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [ItemCode], CAST(0 AS INT) AS [ItemType], CAST(0 AS INT) AS [EffectType1], CAST(0 AS INT) AS [EffectType2], CAST(0 AS INT) AS [OptionType], CAST(0 AS BIGINT) AS [SerialCode], CAST(0 AS BIGINT) AS [BuyDateConvert], CAST(0 AS BIGINT) AS [ExpireDateConvert] WHERE 1 = 0;
+    DECLARE @Now BIGINT = DATEDIFF(SECOND, '1970-01-01', GETUTCDATE());
+    SELECT ItemCode, ItemType, EffectType1, EffectType2, OptionType, SerialCode, BuyDateConvert, ExpireDateConvert
+    FROM dbo.IGC_PeriodItem
+    WHERE UserGUID = @UserGuid AND Name = @Name AND UsedInfo = 1 AND (ExpireDateConvert = 0 OR ExpireDateConvert > @Now);
 END
 GO
 
@@ -1474,10 +1736,18 @@ CREATE PROCEDURE dbo.IGC_PlayerTop100_GetClassRanking
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 100 Name, [Class], cLevel, mLevel, RESETS, GrandResets
-    FROM dbo.Character
-    WHERE ([Class] & 0xF0) = (@ClassGroup & 0xF0)
-    ORDER BY GrandResets DESC, RESETS DESC, (cLevel + mLevel) DESC;
+    SELECT TOP 100
+        c.Name,
+        ISNULL(gm.G_Name, '') AS GuildName,
+        c.[Class],
+        (c.cLevel + c.mLevel) AS TotalLevel,
+        c.RESETS AS Resets,
+        c.GrandResets,
+        c.MapNumber
+    FROM dbo.Character c
+    LEFT JOIN dbo.GuildMember gm ON gm.Name = c.Name
+    WHERE (c.[Class] & 0xF0) = (@ClassGroup & 0xF0)
+    ORDER BY c.GrandResets DESC, c.RESETS DESC, (c.cLevel + c.mLevel) DESC;
 END
 GO
 
@@ -1488,9 +1758,17 @@ CREATE PROCEDURE dbo.IGC_PlayerTop100_GetRanking
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 100 Name, [Class], cLevel, mLevel, RESETS, GrandResets
-    FROM dbo.Character
-    ORDER BY GrandResets DESC, RESETS DESC, (cLevel + mLevel) DESC;
+    SELECT TOP 100
+        c.Name,
+        ISNULL(gm.G_Name, '') AS GuildName,
+        c.[Class],
+        (c.cLevel + c.mLevel) AS TotalLevel,
+        c.RESETS AS Resets,
+        c.GrandResets,
+        c.MapNumber
+    FROM dbo.Character c
+    LEFT JOIN dbo.GuildMember gm ON gm.Name = c.Name
+    ORDER BY c.GrandResets DESC, c.RESETS DESC, (c.cLevel + c.mLevel) DESC;
 END
 GO
 
@@ -1513,11 +1791,12 @@ IF OBJECT_ID(N'dbo.IGC_SetGuildMatchingWaitState', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_SetGuildMatchingWaitState];
 GO
 CREATE PROCEDURE dbo.[IGC_SetGuildMatchingWaitState]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL
+    @Name  VARCHAR(128) = NULL,
+    @State INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    UPDATE dbo.IGC_GuildMatchingWait SET [State] = ISNULL(@State, 0) WHERE ApplicantName = @Name;
     SELECT CAST(0 AS INT) AS [result];
 END
 GO
@@ -1526,11 +1805,12 @@ IF OBJECT_ID(N'dbo.IGC_SetPartyMemberMuHelperAssist', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_SetPartyMemberMuHelperAssist];
 GO
 CREATE PROCEDURE dbo.[IGC_SetPartyMemberMuHelperAssist]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL
+    @Name   VARCHAR(128) = NULL,
+    @Assist INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    UPDATE dbo.IGC_PartyMember SET IsMuHelperAssist = ISNULL(@Assist, 0) WHERE UserName = @Name;
     RETURN 0;
 END
 GO
@@ -1551,11 +1831,12 @@ IF OBJECT_ID(N'dbo.IGC_UpdateGuildMatchingMemberCount', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_UpdateGuildMatchingMemberCount];
 GO
 CREATE PROCEDURE dbo.[IGC_UpdateGuildMatchingMemberCount]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL
+    @GuildName VARCHAR(128) = NULL,
+    @Count     INT = 1
 AS
 BEGIN
     SET NOCOUNT ON;
+    UPDATE dbo.IGC_GuildMatching SET GuildMemberCnt = ISNULL(@Count, 1) WHERE GuildName = @GuildName;
     RETURN 0;
 END
 GO
@@ -1564,11 +1845,12 @@ IF OBJECT_ID(N'dbo.IGC_UpdatePartyMatchingEnergyElfStatus', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_UpdatePartyMatchingEnergyElfStatus];
 GO
 CREATE PROCEDURE dbo.[IGC_UpdatePartyMatchingEnergyElfStatus]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL
+    @LeaderName VARCHAR(128) = NULL,
+    @Status     INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    UPDATE dbo.IGC_PartyMatching SET IsEnergyElfInParty = ISNULL(@Status, 0) WHERE PartyLeaderName = @LeaderName;
     RETURN 0;
 END
 GO
@@ -1577,14 +1859,21 @@ IF OBJECT_ID(N'dbo.IGC_UpdatePartyMatchingList', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_UpdatePartyMatchingList];
 GO
 CREATE PROCEDURE dbo.[IGC_UpdatePartyMatchingList]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL
+    @LeaderName    VARCHAR(128) = NULL,
+    @NewLeaderName VARCHAR(128) = NULL,
+    @Channel       INT = 0,
+    @Level         INT = 1,
+    @Class         INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    UPDATE dbo.IGC_PartyMatching
+    SET PartyLeaderName = @NewLeaderName,
+        Channel = ISNULL(@Channel, 0),
+        LeaderLevel = ISNULL(@Level, 1),
+        LeaderClass = ISNULL(@Class, 0)
+    WHERE PartyLeaderName = @LeaderName;
+    UPDATE dbo.IGC_PartyMatchingWait SET LeaderName = @NewLeaderName WHERE LeaderName = @LeaderName;
     RETURN 0;
 END
 GO
@@ -1593,11 +1882,12 @@ IF OBJECT_ID(N'dbo.IGC_UpdatePartyMatchingMemberCount', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_UpdatePartyMatchingMemberCount];
 GO
 CREATE PROCEDURE dbo.[IGC_UpdatePartyMatchingMemberCount]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL
+    @LeaderName VARCHAR(128) = NULL,
+    @Count      INT = 1
 AS
 BEGIN
     SET NOCOUNT ON;
+    UPDATE dbo.IGC_PartyMatching SET CurMemberCount = ISNULL(@Count, 1) WHERE PartyLeaderName = @LeaderName;
     RETURN 0;
 END
 GO
@@ -1606,11 +1896,15 @@ IF OBJECT_ID(N'dbo.WZ_CS_CheckSiegeGuildList', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[WZ_CS_CheckSiegeGuildList];
 GO
 CREATE PROCEDURE dbo.[WZ_CS_CheckSiegeGuildList]
-    @p1 VARCHAR(128) = NULL
+    @GuildName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    IF EXISTS (SELECT 1 FROM dbo.MuCastle_SIEGE_GUILDLIST WHERE GUILD_NAME = @GuildName AND GUILD_INVOLVED = 1)
+       OR EXISTS (SELECT 1 FROM dbo.MuCastle_DATA WHERE OWNER_GUILD = @GuildName AND CASTLE_OCCUPY = 1)
+        SELECT CAST(1 AS INT) AS Result;
+    ELSE
+        SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -1633,11 +1927,21 @@ IF OBJECT_ID(N'dbo.WZ_CS_GetCalcRegGuildList', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[WZ_CS_GetCalcRegGuildList];
 GO
 CREATE PROCEDURE dbo.[WZ_CS_GetCalcRegGuildList]
-    @p1 INT = NULL
+    @MapSvrGroup INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST('' AS VARCHAR(64)) AS [REG_SIEGE_GUILD], CAST(0 AS INT) AS [REG_MARKS], CAST(0 AS INT) AS [GUILD_MEMBER], CAST(0 AS INT) AS [GM_LEVEL], CAST(0 AS INT) AS [SEQ_NUM];
+    SELECT TOP 100
+        r.REG_SIEGE_GUILD,
+        r.REG_MARKS,
+        ISNULL((SELECT COUNT(1) FROM dbo.GuildMember gm WHERE gm.G_Name = r.REG_SIEGE_GUILD), 0) AS GUILD_MEMBER,
+        ISNULL(c.cLevel, 0) AS GM_LEVEL,
+        r.SEQ_NUM
+    FROM dbo.MuCastle_REG_SIEGE r
+    LEFT JOIN dbo.Guild g ON g.G_Name = r.REG_SIEGE_GUILD
+    LEFT JOIN dbo.Character c ON c.Name = g.G_Master
+    WHERE r.MAP_SVR_GROUP = @MapSvrGroup AND r.IS_GIVEUP = 0
+    ORDER BY r.REG_MARKS DESC, r.SEQ_NUM ASC;
 END
 GO
 
@@ -2044,11 +2348,18 @@ IF OBJECT_ID(N'dbo.WZ_CW_InfoLoad', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[WZ_CW_InfoLoad];
 GO
 CREATE PROCEDURE dbo.[WZ_CW_InfoLoad]
-    @p1 INT = NULL
+    @MapSvrGroup INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [CRYWOLF_OCCUFY], CAST(0 AS INT) AS [CRYWOLF_STATE];
+    IF NOT EXISTS (SELECT 1 FROM dbo.MuCrywolf_DATA WHERE MAP_SVR_GROUP = @MapSvrGroup)
+    BEGIN
+        SELECT CAST(0 AS INT) AS [CRYWOLF_OCCUFY], CAST(0 AS INT) AS [CRYWOLF_STATE];
+        RETURN;
+    END
+    SELECT CRYWOLF_OCCUFY, CRYWOLF_STATE
+    FROM dbo.MuCrywolf_DATA
+    WHERE MAP_SVR_GROUP = @MapSvrGroup;
 END
 GO
 
@@ -2056,12 +2367,16 @@ IF OBJECT_ID(N'dbo.WZ_CW_InfoSave', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[WZ_CW_InfoSave];
 GO
 CREATE PROCEDURE dbo.[WZ_CW_InfoSave]
-    @p1 INT = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL
+    @MapSvrGroup INT = 0,
+    @State       INT = 0,
+    @Occufy      INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.MuCrywolf_DATA WHERE MAP_SVR_GROUP = @MapSvrGroup)
+        UPDATE dbo.MuCrywolf_DATA SET CRYWOLF_STATE = ISNULL(@State, 0), CRYWOLF_OCCUFY = ISNULL(@Occufy, 0) WHERE MAP_SVR_GROUP = @MapSvrGroup;
+    ELSE
+        INSERT INTO dbo.MuCrywolf_DATA (MAP_SVR_GROUP, CRYWOLF_STATE, CRYWOLF_OCCUFY) VALUES (@MapSvrGroup, ISNULL(@State, 0), ISNULL(@Occufy, 0));
     RETURN 0;
 END
 GO
@@ -2439,13 +2754,42 @@ CREATE PROCEDURE dbo.WZ_WriteMail
 AS
 BEGIN
     SET NOCOUNT ON;
+
     DECLARE @GUID INT = NULL;
     SELECT @GUID = GUID FROM dbo.T_FriendMain WHERE Name = @Target;
-    IF @GUID IS NULL BEGIN SELECT CAST(0 AS INT) AS Result, CAST(0 AS INT) AS MemoIndex; RETURN; END
+
+    IF @GUID IS NULL
+    BEGIN
+        IF EXISTS (SELECT 1 FROM dbo.Character WHERE Name = @Target)
+        BEGIN
+            INSERT INTO dbo.T_FriendMain (Name, MemoCount, MemoTotal) VALUES (@Target, 0, 0);
+            SET @GUID = SCOPE_IDENTITY();
+        END
+        ELSE
+        BEGIN
+            SELECT CAST(5 AS INT) AS MemoIndex, CAST(-1 AS INT) AS GUID;
+            RETURN;
+        END
+    END
+
+    IF (SELECT COUNT(1) FROM dbo.T_FriendMail WHERE GUID = @GUID) >= 50
+    BEGIN
+        SELECT CAST(6 AS INT) AS MemoIndex, CAST(-1 AS INT) AS GUID;
+        RETURN;
+    END
+
     INSERT INTO dbo.T_FriendMail (GUID, FriendName, Subject, bRead, Dir, Act)
     VALUES (@GUID, @Sender, @Subject, 0, @Dir, @Act);
+
     DECLARE @MemoIndex INT = SCOPE_IDENTITY();
-    UPDATE dbo.T_FriendMain SET MemoCount = MemoCount + 1, MemoTotal = MemoTotal + 1 WHERE GUID = @GUID;
-    SELECT CAST(1 AS INT) AS Result, @MemoIndex AS MemoIndex;
+    IF @MemoIndex <= 10
+        SET @MemoIndex = @MemoIndex; -- table seeded at IDENTITY(11,1)
+
+    UPDATE dbo.T_FriendMain
+    SET MemoCount = MemoCount + 1,
+        MemoTotal = MemoTotal + 1
+    WHERE GUID = @GUID;
+
+    SELECT CAST(@MemoIndex AS INT) AS MemoIndex, @GUID AS GUID;
 END
 GO

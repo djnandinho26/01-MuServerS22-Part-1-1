@@ -1,4 +1,4 @@
-/* ============================================================================
+﻿/* ============================================================================
    MU Online Season 22 Part 1-1 (IGC Server Suite)
    05_CharacterDB_Procs_S22.sql - Stored Procedures Season 22 (CharacterDB)
    Aplicar em: [MuOnline] e [BattleCore]
@@ -16,7 +16,7 @@ CREATE PROCEDURE dbo.[IGC_ArcaBattleAllJoinUserSelect]
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST('' AS VARCHAR(64)) AS [G_Name], CAST(0 AS INT) AS [Number], CAST('' AS VARCHAR(64)) AS [CharName];
+    SELECT G_Name, G_Number AS [Number], CharName FROM dbo.IGC_ARCA_BATTLE_MEMBER;
 END
 GO
 
@@ -27,7 +27,7 @@ CREATE PROCEDURE dbo.[IGC_ArcaBattleAllMarkCntSelect]
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST('' AS VARCHAR(64)) AS [G_Name], CAST(0 AS INT) AS [MarkCnt];
+    SELECT G_Name, MarkCnt FROM dbo.IGC_ARCA_BATTLE_GUILDMARK_REG ORDER BY MarkCnt DESC, RegDate ASC;
 END
 GO
 
@@ -35,12 +35,22 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleGuildInsert', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleGuildInsert];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleGuildInsert]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL
+    @GuildName  VARCHAR(128) = NULL,
+    @MasterName VARCHAR(128) = NULL,
+    @GuildNum   INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_ARCA_BATTLE_GUILD WHERE G_Number = @GuildNum)
+    BEGIN
+        SELECT CAST(1 AS INT) AS Result;
+        RETURN;
+    END
+    INSERT INTO dbo.IGC_ARCA_BATTLE_GUILD (G_Number, G_Name, MasterName, MemberCount, ObeliskIndex)
+    VALUES (@GuildNum, LEFT(ISNULL(@GuildName, ''), 8), LEFT(ISNULL(@MasterName, ''), 10), 1, 0);
+    IF NOT EXISTS (SELECT 1 FROM dbo.IGC_ARCA_BATTLE_MEMBER WHERE CharName = @MasterName)
+        INSERT INTO dbo.IGC_ARCA_BATTLE_MEMBER (G_Name, G_Number, CharName)
+        VALUES (LEFT(ISNULL(@GuildName, ''), 8), @GuildNum, LEFT(ISNULL(@MasterName, ''), 10));
     SELECT CAST(0 AS INT) AS Result;
 END
 GO
@@ -52,6 +62,7 @@ CREATE PROCEDURE dbo.[IGC_ArcaBattleGuildMarkInfoAllDel]
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_ARCA_BATTLE_GUILDMARK_REG;
     RETURN 0;
 END
 GO
@@ -60,12 +71,22 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleGuildMemberInsert', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleGuildMemberInsert];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleGuildMemberInsert]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL
+    @GuildName VARCHAR(128) = NULL,
+    @CharName  VARCHAR(128) = NULL,
+    @GuildNum  INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_ARCA_BATTLE_MEMBER WHERE CharName = @CharName)
+    BEGIN
+        SELECT CAST(1 AS INT) AS Result;
+        RETURN;
+    END
+    INSERT INTO dbo.IGC_ARCA_BATTLE_MEMBER (G_Name, G_Number, CharName)
+    VALUES (LEFT(ISNULL(@GuildName, ''), 8), @GuildNum, LEFT(ISNULL(@CharName, ''), 10));
+    UPDATE dbo.IGC_ARCA_BATTLE_GUILD
+    SET MemberCount = (SELECT COUNT(1) FROM dbo.IGC_ARCA_BATTLE_MEMBER WHERE G_Number = @GuildNum)
+    WHERE G_Number = @GuildNum;
     SELECT CAST(0 AS INT) AS Result;
 END
 GO
@@ -74,11 +95,11 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleGuildMemberSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleGuildMemberSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleGuildMemberSelect]
-    @p1 INT = NULL
+    @GuildNum INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST(0 AS INT) AS Result;
+    SELECT COUNT(1) AS Result FROM dbo.IGC_ARCA_BATTLE_MEMBER WHERE G_Number = @GuildNum;
 END
 GO
 
@@ -89,7 +110,7 @@ CREATE PROCEDURE dbo.[IGC_ArcaBattleGuildNamesSelect]
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST('' AS VARCHAR(64)) AS [G_Name];
+    SELECT G_Name FROM dbo.IGC_ARCA_BATTLE_GUILD;
 END
 GO
 
@@ -100,6 +121,9 @@ CREATE PROCEDURE dbo.[IGC_ArcaBattleInfoDelete]
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_ARCA_BATTLE_WIN_GUILD;
+    DELETE FROM dbo.IGC_ARCA_BATTLE_MEMBER;
+    DELETE FROM dbo.IGC_ARCA_BATTLE_GUILD;
     RETURN 0;
 END
 GO
@@ -108,11 +132,14 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleMarkCntSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleMarkCntSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleMarkCntSelect]
-    @p1 INT = NULL
+    @GuildNum INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS Result;
+    IF NOT EXISTS (SELECT 1 FROM dbo.IGC_ARCA_BATTLE_GUILDMARK_REG WHERE G_Number = @GuildNum)
+        SELECT CAST(-1 AS INT) AS Result;
+    ELSE
+        SELECT MarkCnt AS Result FROM dbo.IGC_ARCA_BATTLE_GUILDMARK_REG WHERE G_Number = @GuildNum;
 END
 GO
 
@@ -120,14 +147,24 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleMarkInsert', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleMarkInsert];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleMarkInsert]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 BIGINT = NULL
+    @GuildName   VARCHAR(128) = NULL,
+    @GuildNum    INT = 0,
+    @GuildMaster VARCHAR(128) = NULL,
+    @MarkCnt     BIGINT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_ARCA_BATTLE_GUILDMARK_REG WHERE G_Number = @GuildNum)
+        UPDATE dbo.IGC_ARCA_BATTLE_GUILDMARK_REG
+        SET G_Name = LEFT(ISNULL(@GuildName, ''), 8),
+            G_Master = LEFT(ISNULL(@GuildMaster, ''), 10),
+            MarkCnt = MarkCnt + CAST(ISNULL(@MarkCnt, 0) AS INT),
+            RegDate = GETDATE()
+        WHERE G_Number = @GuildNum;
+    ELSE
+        INSERT INTO dbo.IGC_ARCA_BATTLE_GUILDMARK_REG (G_Number, G_Name, G_Master, MarkCnt, RegDate)
+        VALUES (@GuildNum, LEFT(ISNULL(@GuildName, ''), 8), LEFT(ISNULL(@GuildMaster, ''), 10), CAST(ISNULL(@MarkCnt, 0) AS INT), GETDATE());
+    SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -135,11 +172,17 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleMarkRankSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleMarkRankSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleMarkRankSelect]
-    @p1 INT = NULL
+    @GuildNum INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS Result;
+    DECLARE @Rank INT = 0, @MarkCnt INT = 0;
+    ;WITH Ranked AS (
+        SELECT G_Number, MarkCnt, ROW_NUMBER() OVER (ORDER BY MarkCnt DESC, RegDate ASC) AS Rn
+        FROM dbo.IGC_ARCA_BATTLE_GUILDMARK_REG
+    )
+    SELECT @Rank = CAST(Rn AS INT), @MarkCnt = MarkCnt FROM Ranked WHERE G_Number = @GuildNum;
+    SELECT ISNULL(@Rank, 0) AS [Rank], ISNULL(@MarkCnt, 0) AS [MarkCnt];
 END
 GO
 
@@ -147,10 +190,11 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleMarkRegDel', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleMarkRegDel];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleMarkRegDel]
-    @p1 INT = NULL
+    @GuildNum INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_ARCA_BATTLE_GUILDMARK_REG WHERE G_Number = @GuildNum;
     RETURN 0;
 END
 GO
@@ -159,11 +203,14 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleMemberSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleMemberSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleMemberSelect]
-    @p1 VARCHAR(128) = NULL
+    @CharName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST(0 AS INT) AS Result;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_ARCA_BATTLE_MEMBER WHERE CharName = @CharName)
+        SELECT CAST(0 AS INT) AS Result;
+    ELSE
+        SELECT CAST(1 AS INT) AS Result;
 END
 GO
 
@@ -171,11 +218,11 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleMemberUnderSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleMemberUnderSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleMemberUnderSelect]
-    @p1 VARCHAR(128) = NULL
+    @GuildName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS Result;
+    SELECT COUNT(1) AS Result FROM dbo.IGC_ARCA_BATTLE_MEMBER WHERE G_Name = @GuildName;
 END
 GO
 
@@ -183,10 +230,12 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleMinGuildDelete', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleMinGuildDelete];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleMinGuildDelete]
-    @p1 VARCHAR(128) = NULL
+    @GuildName VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_ARCA_BATTLE_MEMBER WHERE G_Name = @GuildName;
+    DELETE FROM dbo.IGC_ARCA_BATTLE_GUILD WHERE G_Name = @GuildName;
     RETURN 0;
 END
 GO
@@ -195,12 +244,17 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleMinGuildSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleMinGuildSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleMinGuildSelect]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL
+    @GuildName      VARCHAR(128) = NULL,
+    @MinGuildMemNum INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS Result;
+    DECLARE @Cnt INT = 0;
+    SELECT @Cnt = COUNT(1) FROM dbo.IGC_ARCA_BATTLE_MEMBER WHERE G_Name = @GuildName;
+    IF @Cnt < ISNULL(@MinGuildMemNum, 0)
+        SELECT CAST(-1 AS INT) AS Result;
+    ELSE
+        SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -208,10 +262,12 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleProcInsert', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleProcInsert];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleProcInsert]
-    @p1 INT = NULL
+    @ProcState INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_ARCA_BATTLE_PROC;
+    INSERT INTO dbo.IGC_ARCA_BATTLE_PROC (ProcState, UpdatedAt) VALUES (ISNULL(@ProcState, 0), GETDATE());
     RETURN 0;
 END
 GO
@@ -223,7 +279,9 @@ CREATE PROCEDURE dbo.[IGC_ArcaBattleProcSelect]
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS Result;
+    DECLARE @State INT = 0;
+    SELECT TOP 1 @State = ProcState FROM dbo.IGC_ARCA_BATTLE_PROC ORDER BY UpdatedAt DESC;
+    SELECT ISNULL(@State, 0) AS Result;
 END
 GO
 
@@ -234,7 +292,7 @@ CREATE PROCEDURE dbo.[IGC_ArcaBattleTopRankSelect]
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST('' AS VARCHAR(64)) AS [G_Name], CAST(0 AS INT) AS [MarkCnt];
+    SELECT TOP 6 G_Name, MarkCnt FROM dbo.IGC_ARCA_BATTLE_GUILDMARK_REG ORDER BY MarkCnt DESC, RegDate ASC;
 END
 GO
 
@@ -242,14 +300,21 @@ IF OBJECT_ID(N'dbo.IGC_ArcaBattleWinGuildInsert', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArcaBattleWinGuildInsert];
 GO
 CREATE PROCEDURE dbo.[IGC_ArcaBattleWinGuildInsert]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 BIGINT = NULL
+    @GuildName     VARCHAR(128) = NULL,
+    @GuildNum      INT = 0,
+    @OccupyObelisk INT = 0,
+    @ObeliskGroup  INT = 0,
+    @Dummy         BIGINT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_ARCA_BATTLE_WIN_GUILD WHERE ObeliskGroup = @ObeliskGroup)
+        UPDATE dbo.IGC_ARCA_BATTLE_WIN_GUILD
+        SET G_Number = ISNULL(@GuildNum, 0), G_Name = LEFT(ISNULL(@GuildName, ''), 8), OuccupyObelisk = ISNULL(@OccupyObelisk, 0), WinDate = GETDATE()
+        WHERE ObeliskGroup = @ObeliskGroup;
+    ELSE
+        INSERT INTO dbo.IGC_ARCA_BATTLE_WIN_GUILD (ObeliskGroup, G_Number, G_Name, OuccupyObelisk, WinDate)
+        VALUES (ISNULL(@ObeliskGroup, 0), ISNULL(@GuildNum, 0), LEFT(ISNULL(@GuildName, ''), 8), ISNULL(@OccupyObelisk, 0), GETDATE());
     RETURN 0;
 END
 GO
@@ -261,7 +326,8 @@ CREATE PROCEDURE dbo.[IGC_ArcaBattleWinGuildSelect]
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT TOP 0 CAST('' AS VARCHAR(64)) AS [G_Name], CAST(0 AS INT) AS [G_Number], CAST(0 AS INT) AS [OuccupyObelisk], CAST(0 AS INT) AS [ObeliskGroup];
+    SELECT G_Name, G_Number, OuccupyObelisk, ObeliskGroup
+    FROM dbo.IGC_ARCA_BATTLE_WIN_GUILD;
 END
 GO
 
@@ -269,23 +335,31 @@ IF OBJECT_ID(N'dbo.IGC_ArtifactUpdate', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ArtifactUpdate];
 GO
 CREATE PROCEDURE dbo.[IGC_ArtifactUpdate]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 BIGINT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL,
-    @p9 INT = NULL,
-    @p10 INT = NULL,
-    @p11 INT = NULL,
-    @p12 INT = NULL,
-    @p13 INT = NULL,
-    @p14 INT = NULL
+    @Name          VARCHAR(128) = NULL,
+    @Position      INT = 0,
+    @Serial        BIGINT = 0,
+    @RI            INT = 0,
+    @ArtifactLevel INT = 0,
+    @ArtifactType  INT = 0,
+    @Option1Index  INT = 0, @Option1Value INT = 0,
+    @Option2Index  INT = 0, @Option2Value INT = 0,
+    @Option3Index  INT = 0, @Option3Value INT = 0,
+    @InventoryType INT = 0,
+    @Page          INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_ArtifactInfo WHERE Name = @Name AND Serial = @Serial)
+        UPDATE dbo.IGC_ArtifactInfo
+        SET Position = ISNULL(@Position, 0), ArtifactLevel = ISNULL(@ArtifactLevel, 0), ArtifactType = ISNULL(@ArtifactType, 0),
+            Option1Index = ISNULL(@Option1Index, 0), Option1Value = ISNULL(@Option1Value, 0),
+            Option2Index = ISNULL(@Option2Index, 0), Option2Value = ISNULL(@Option2Value, 0),
+            Option3Index = ISNULL(@Option3Index, 0), Option3Value = ISNULL(@Option3Value, 0),
+            InventoryType = ISNULL(@InventoryType, 0), Page = ISNULL(@Page, 0)
+        WHERE Name = @Name AND Serial = @Serial;
+    ELSE
+        INSERT INTO dbo.IGC_ArtifactInfo (Name, Serial, Position, ArtifactLevel, ArtifactType, Option1Index, Option1Value, Option2Index, Option2Value, Option3Index, Option3Value, InventoryType, Page)
+        VALUES (@Name, ISNULL(@Serial, 0), ISNULL(@Position, 0), ISNULL(@ArtifactLevel, 0), ISNULL(@ArtifactType, 0), ISNULL(@Option1Index, 0), ISNULL(@Option1Value, 0), ISNULL(@Option2Index, 0), ISNULL(@Option2Value, 0), ISNULL(@Option3Index, 0), ISNULL(@Option3Value, 0), ISNULL(@InventoryType, 0), ISNULL(@Page, 0));
     RETURN 0;
 END
 GO
@@ -447,11 +521,18 @@ IF OBJECT_ID(N'dbo.IGC_ClassQuest_MonsterKillLoad', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ClassQuest_MonsterKillLoad];
 GO
 CREATE PROCEDURE dbo.[IGC_ClassQuest_MonsterKillLoad]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [QuestIndex], CAST(0 AS INT) AS [MonsterIndex_1], CAST(0 AS INT) AS [MonsterKillCount_1], CAST(0 AS INT) AS [MonsterIndex_2], CAST(0 AS INT) AS [MonsterKillCount_2], CAST(0 AS INT) AS [MonsterIndex_3], CAST(0 AS INT) AS [MonsterKillCount_3], CAST(0 AS INT) AS [MonsterIndex_4], CAST(0 AS INT) AS [MonsterKillCount_4], CAST(0 AS INT) AS [MonsterIndex_5], CAST(0 AS INT) AS [MonsterKillCount_5] WHERE 1 = 0;
+    SELECT QuestIndex,
+           MonsterIndex_1, MonsterKillCount_1,
+           MonsterIndex_2, MonsterKillCount_2,
+           MonsterIndex_3, MonsterKillCount_3,
+           MonsterIndex_4, MonsterKillCount_4,
+           MonsterIndex_5, MonsterKillCount_5
+    FROM dbo.IGC_ClassQuest_MonsterKill
+    WHERE CharacterName = @Name;
 END
 GO
 
@@ -459,21 +540,28 @@ IF OBJECT_ID(N'dbo.IGC_ClassQuest_MonsterKillSave', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ClassQuest_MonsterKillSave];
 GO
 CREATE PROCEDURE dbo.[IGC_ClassQuest_MonsterKillSave]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL,
-    @p9 INT = NULL,
-    @p10 INT = NULL,
-    @p11 INT = NULL,
-    @p12 INT = NULL
+    @Name   VARCHAR(128) = NULL,
+    @Quest  INT = 0,
+    @MI1    INT = 0, @MC1 INT = 0,
+    @MI2    INT = 0, @MC2 INT = 0,
+    @MI3    INT = 0, @MC3 INT = 0,
+    @MI4    INT = 0, @MC4 INT = 0,
+    @MI5    INT = 0, @MC5 INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_ClassQuest_MonsterKill WHERE CharacterName = @Name)
+        UPDATE dbo.IGC_ClassQuest_MonsterKill
+        SET QuestIndex = ISNULL(@Quest, 0),
+            MonsterIndex_1 = ISNULL(@MI1, 0), MonsterKillCount_1 = ISNULL(@MC1, 0),
+            MonsterIndex_2 = ISNULL(@MI2, 0), MonsterKillCount_2 = ISNULL(@MC2, 0),
+            MonsterIndex_3 = ISNULL(@MI3, 0), MonsterKillCount_3 = ISNULL(@MC3, 0),
+            MonsterIndex_4 = ISNULL(@MI4, 0), MonsterKillCount_4 = ISNULL(@MC4, 0),
+            MonsterIndex_5 = ISNULL(@MI5, 0), MonsterKillCount_5 = ISNULL(@MC5, 0)
+        WHERE CharacterName = @Name;
+    ELSE
+        INSERT INTO dbo.IGC_ClassQuest_MonsterKill (CharacterName, QuestIndex, MonsterIndex_1, MonsterKillCount_1, MonsterIndex_2, MonsterKillCount_2, MonsterIndex_3, MonsterKillCount_3, MonsterIndex_4, MonsterKillCount_4, MonsterIndex_5, MonsterKillCount_5)
+        VALUES (@Name, ISNULL(@Quest, 0), ISNULL(@MI1, 0), ISNULL(@MC1, 0), ISNULL(@MI2, 0), ISNULL(@MC2, 0), ISNULL(@MI3, 0), ISNULL(@MC3, 0), ISNULL(@MI4, 0), ISNULL(@MC4, 0), ISNULL(@MI5, 0), ISNULL(@MC5, 0));
     RETURN 0;
 END
 GO
@@ -555,11 +643,15 @@ IF OBJECT_ID(N'dbo.IGC_EventMapEnterCount_Get', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_EventMapEnterCount_Get];
 GO
 CREATE PROCEDURE dbo.[IGC_EventMapEnterCount_Get]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [BloodCastle], CAST(0 AS INT) AS [ChaosCastle], CAST(0 AS INT) AS [DevilSquare], CAST(0 AS INT) AS [DoppelGanger], CAST(0 AS INT) AS [ImperialGuardian], CAST(0 AS INT) AS [IllusionTempleRenewal], CAST(0 AS INT) AS [BossBattle], CAST(0 AS INT) AS [Labyrinth];
+    IF NOT EXISTS (SELECT 1 FROM dbo.IGC_EventMapEnterLimit WHERE Name = @Name)
+        INSERT INTO dbo.IGC_EventMapEnterLimit (Name) VALUES (@Name);
+    SELECT BloodCastle, ChaosCastle, DevilSquare, DoppelGanger, ImperialGuardian, IllusionTempleRenewal, BossBattle, Labyrinth
+    FROM dbo.IGC_EventMapEnterLimit
+    WHERE Name = @Name;
 END
 GO
 
@@ -567,18 +659,28 @@ IF OBJECT_ID(N'dbo.IGC_EventMapEnterCount_Set', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_EventMapEnterCount_Set];
 GO
 CREATE PROCEDURE dbo.[IGC_EventMapEnterCount_Set]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL,
-    @p9 INT = NULL
+    @Name                  VARCHAR(128) = NULL,
+    @BloodCastle           INT = 0,
+    @ChaosCastle           INT = 0,
+    @DevilSquare           INT = 0,
+    @DoppelGanger          INT = 0,
+    @ImperialGuardian      INT = 0,
+    @IllusionTempleRenewal INT = 0,
+    @BossBattle            INT = 0,
+    @Labyrinth             INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_EventMapEnterLimit WHERE Name = @Name)
+        UPDATE dbo.IGC_EventMapEnterLimit
+        SET BloodCastle = ISNULL(@BloodCastle, 0), ChaosCastle = ISNULL(@ChaosCastle, 0),
+            DevilSquare = ISNULL(@DevilSquare, 0), DoppelGanger = ISNULL(@DoppelGanger, 0),
+            ImperialGuardian = ISNULL(@ImperialGuardian, 0), IllusionTempleRenewal = ISNULL(@IllusionTempleRenewal, 0),
+            BossBattle = ISNULL(@BossBattle, 0), Labyrinth = ISNULL(@Labyrinth, 0)
+        WHERE Name = @Name;
+    ELSE
+        INSERT INTO dbo.IGC_EventMapEnterLimit (Name, BloodCastle, ChaosCastle, DevilSquare, DoppelGanger, ImperialGuardian, IllusionTempleRenewal, BossBattle, Labyrinth)
+        VALUES (@Name, ISNULL(@BloodCastle, 0), ISNULL(@ChaosCastle, 0), ISNULL(@DevilSquare, 0), ISNULL(@DoppelGanger, 0), ISNULL(@ImperialGuardian, 0), ISNULL(@IllusionTempleRenewal, 0), ISNULL(@BossBattle, 0), ISNULL(@Labyrinth, 0));
     RETURN 0;
 END
 GO
@@ -670,15 +772,17 @@ IF OBJECT_ID(N'dbo.IGC_HuntingRecordDelete', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_HuntingRecordDelete];
 GO
 CREATE PROCEDURE dbo.[IGC_HuntingRecordDelete]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL
+    @AccountID VARCHAR(128) = NULL,
+    @Name      VARCHAR(128) = NULL,
+    @MapIndex  INT = 0,
+    @mYear     INT = 0,
+    @mMonth    INT = 0,
+    @mDay      INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_HuntingRecord
+    WHERE AccountID = @AccountID AND Name = @Name AND MapIndex = @MapIndex AND mYear = @mYear AND mMonth = @mMonth AND mDay = @mDay;
     RETURN 0;
 END
 GO
@@ -687,12 +791,14 @@ IF OBJECT_ID(N'dbo.IGC_HuntingRecordDeleteMapAll', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_HuntingRecordDeleteMapAll];
 GO
 CREATE PROCEDURE dbo.[IGC_HuntingRecordDeleteMapAll]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL
+    @AccountID VARCHAR(128) = NULL,
+    @Name      VARCHAR(128) = NULL,
+    @MapIndex  INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_HuntingRecord
+    WHERE AccountID = @AccountID AND Name = @Name AND MapIndex = @MapIndex;
     RETURN 0;
 END
 GO
@@ -701,31 +807,53 @@ IF OBJECT_ID(N'dbo.IGC_HuntingRecordInfoSave', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_HuntingRecordInfoSave];
 GO
 CREATE PROCEDURE dbo.[IGC_HuntingRecordInfoSave]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL,
-    @p9 BIGINT = NULL,
-    @p10 BIGINT = NULL,
-    @p11 INT = NULL,
-    @p12 INT = NULL,
-    @p13 BIGINT = NULL,
-    @p14 BIGINT = NULL,
-    @p15 BIGINT = NULL,
-    @p16 INT = NULL,
-    @p17 INT = NULL,
-    @p18 INT = NULL,
-    @p19 INT = NULL,
-    @p20 INT = NULL,
-    @p21 INT = NULL,
-    @p22 INT = NULL
+    @AccountID                VARCHAR(128) = NULL,
+    @Name                     VARCHAR(128) = NULL,
+    @MapIndex                 INT = 0,
+    @mYear                    INT = 0,
+    @mMonth                   INT = 0,
+    @mDay                     INT = 0,
+    @CurrentLevel             INT = 0,
+    @HuntingAccrueSecond      INT = 0,
+    @NormalAccrueDamage       BIGINT = 0,
+    @PentagramAccrueDamage    BIGINT = 0,
+    @HealAccrueValue          INT = 0,
+    @MonsterKillCount         INT = 0,
+    @AccrueExp                BIGINT = 0,
+    @BaseExp                  BIGINT = 0,
+    @BonusExp                 BIGINT = 0,
+    @Class                    INT = 0,
+    @MaxNormalDamage          INT = 0,
+    @MinNormalDamage          INT = 0,
+    @MaxPentagramDamage       INT = 0,
+    @MinPentagramDamage       INT = 0,
+    @GetNormalAccrueDamage    INT = 0,
+    @GetPentagramAccrueDamage INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_HuntingRecord WHERE AccountID = @AccountID AND Name = @Name AND MapIndex = @MapIndex AND mYear = @mYear AND mMonth = @mMonth AND mDay = @mDay)
+        UPDATE dbo.IGC_HuntingRecord
+        SET CurrentLevel = ISNULL(@CurrentLevel, 0),
+            HuntingAccrueSecond = ISNULL(@HuntingAccrueSecond, 0),
+            NormalAccrueDamage = ISNULL(@NormalAccrueDamage, 0),
+            PentagramAccrueDamage = ISNULL(@PentagramAccrueDamage, 0),
+            HealAccrueValue = ISNULL(@HealAccrueValue, 0),
+            MonsterKillCount = ISNULL(@MonsterKillCount, 0),
+            AccrueExp = ISNULL(@AccrueExp, 0),
+            BaseExp = ISNULL(@BaseExp, 0),
+            BonusExp = ISNULL(@BonusExp, 0),
+            [Class] = ISNULL(@Class, 0),
+            MaxNormalDamage = ISNULL(@MaxNormalDamage, 0),
+            MinNormalDamage = ISNULL(@MinNormalDamage, 0),
+            MaxPentagramDamage = ISNULL(@MaxPentagramDamage, 0),
+            MinPentagramDamage = ISNULL(@MinPentagramDamage, 0),
+            GetNormalAccrueDamage = ISNULL(@GetNormalAccrueDamage, 0),
+            GetPentagramAccrueDamage = ISNULL(@GetPentagramAccrueDamage, 0)
+        WHERE AccountID = @AccountID AND Name = @Name AND MapIndex = @MapIndex AND mYear = @mYear AND mMonth = @mMonth AND mDay = @mDay;
+    ELSE
+        INSERT INTO dbo.IGC_HuntingRecord (AccountID, Name, MapIndex, mYear, mMonth, mDay, CurrentLevel, HuntingAccrueSecond, NormalAccrueDamage, PentagramAccrueDamage, HealAccrueValue, MonsterKillCount, AccrueExp, BaseExp, BonusExp, [Class], MaxNormalDamage, MinNormalDamage, MaxPentagramDamage, MinPentagramDamage, GetNormalAccrueDamage, GetPentagramAccrueDamage)
+        VALUES (@AccountID, @Name, ISNULL(@MapIndex, 0), ISNULL(@mYear, 0), ISNULL(@mMonth, 0), ISNULL(@mDay, 0), ISNULL(@CurrentLevel, 0), ISNULL(@HuntingAccrueSecond, 0), ISNULL(@NormalAccrueDamage, 0), ISNULL(@PentagramAccrueDamage, 0), ISNULL(@HealAccrueValue, 0), ISNULL(@MonsterKillCount, 0), ISNULL(@AccrueExp, 0), ISNULL(@BaseExp, 0), ISNULL(@BonusExp, 0), ISNULL(@Class, 0), ISNULL(@MaxNormalDamage, 0), ISNULL(@MinNormalDamage, 0), ISNULL(@MaxPentagramDamage, 0), ISNULL(@MinPentagramDamage, 0), ISNULL(@GetNormalAccrueDamage, 0), ISNULL(@GetPentagramAccrueDamage, 0));
     RETURN 0;
 END
 GO
@@ -734,12 +862,14 @@ IF OBJECT_ID(N'dbo.IGC_HuntingRecordInfoUserOpenLoad', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_HuntingRecordInfoUserOpenLoad];
 GO
 CREATE PROCEDURE dbo.[IGC_HuntingRecordInfoUserOpenLoad]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL
+    @AccountID VARCHAR(128) = NULL,
+    @Name      VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [UserOpen];
+    DECLARE @Open INT = 0;
+    SELECT @Open = UserOpen FROM dbo.IGC_HuntingRecord_UserOpen WHERE AccountID = @AccountID AND Name = @Name;
+    SELECT ISNULL(@Open, 0) AS [UserOpen];
 END
 GO
 
@@ -747,12 +877,16 @@ IF OBJECT_ID(N'dbo.IGC_HuntingRecordInfoUserOpenSave', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_HuntingRecordInfoUserOpenSave];
 GO
 CREATE PROCEDURE dbo.[IGC_HuntingRecordInfoUserOpenSave]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL
+    @AccountID VARCHAR(128) = NULL,
+    @Name      VARCHAR(128) = NULL,
+    @UserOpen  INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_HuntingRecord_UserOpen WHERE AccountID = @AccountID AND Name = @Name)
+        UPDATE dbo.IGC_HuntingRecord_UserOpen SET UserOpen = ISNULL(@UserOpen, 0) WHERE AccountID = @AccountID AND Name = @Name;
+    ELSE
+        INSERT INTO dbo.IGC_HuntingRecord_UserOpen (AccountID, Name, UserOpen) VALUES (@AccountID, @Name, ISNULL(@UserOpen, 0));
     RETURN 0;
 END
 GO
@@ -761,13 +895,21 @@ IF OBJECT_ID(N'dbo.IGC_HuntingRecordLoad', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_HuntingRecordLoad];
 GO
 CREATE PROCEDURE dbo.[IGC_HuntingRecordLoad]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL
+    @AccountID VARCHAR(128) = NULL,
+    @Name      VARCHAR(128) = NULL,
+    @MapIndex  INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    SELECT TOP 200
+        MapIndex, mYear, mMonth, mDay, CurrentLevel, HuntingAccrueSecond,
+        NormalAccrueDamage, PentagramAccrueDamage, HealAccrueValue, MonsterKillCount,
+        AccrueExp, BaseExp, BonusExp, [Class],
+        MaxNormalDamage, MinNormalDamage, MaxPentagramDamage, MinPentagramDamage,
+        GetNormalAccrueDamage, GetPentagramAccrueDamage
+    FROM dbo.IGC_HuntingRecord
+    WHERE AccountID = @AccountID AND Name = @Name AND MapIndex = @MapIndex
+    ORDER BY mYear DESC, mMonth DESC, mDay DESC;
 END
 GO
 
@@ -775,16 +917,23 @@ IF OBJECT_ID(N'dbo.IGC_HuntingRecordLoad_Current', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_HuntingRecordLoad_Current];
 GO
 CREATE PROCEDURE dbo.[IGC_HuntingRecordLoad_Current]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL
+    @AccountID VARCHAR(128) = NULL,
+    @Name      VARCHAR(128) = NULL,
+    @MapIndex  INT = 0,
+    @Year      INT = 0,
+    @Month     INT = 0,
+    @Day       INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    SELECT
+        MapIndex, mYear, mMonth, mDay, CurrentLevel, HuntingAccrueSecond,
+        NormalAccrueDamage, PentagramAccrueDamage, HealAccrueValue, MonsterKillCount,
+        AccrueExp, BaseExp, BonusExp, [Class],
+        MaxNormalDamage, MinNormalDamage, MaxPentagramDamage, MinPentagramDamage,
+        GetNormalAccrueDamage, GetPentagramAccrueDamage
+    FROM dbo.IGC_HuntingRecord
+    WHERE AccountID = @AccountID AND Name = @Name AND MapIndex = @MapIndex AND mYear = @Year AND mMonth = @Month AND mDay = @Day;
 END
 GO
 
@@ -1004,11 +1153,15 @@ IF OBJECT_ID(N'dbo.IGC_LoadAutoStat', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_LoadAutoStat];
 GO
 CREATE PROCEDURE dbo.[IGC_LoadAutoStat]
-    @p1 INT = NULL
+    @CharacterId INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [enabled], CAST(0 AS INT) AS [percentage], CAST(0 AS INT) AS [stop_at_target], CAST(0 AS INT) AS [free_points_min], CAST(0 AS INT) AS [strength_val], CAST(0 AS INT) AS [dexterity_val], CAST(0 AS INT) AS [vitality_val], CAST(0 AS INT) AS [energy_val], CAST(0 AS INT) AS [command_val], CAST(0 AS INT) AS [strength_target], CAST(0 AS INT) AS [dexterity_target], CAST(0 AS INT) AS [vitality_target], CAST(0 AS INT) AS [energy_target], CAST(0 AS INT) AS [command_target];
+    SELECT enabled, percentage, stop_at_target, free_points_min,
+           strength_val, dexterity_val, vitality_val, energy_val, command_val,
+           strength_target, dexterity_target, vitality_target, energy_target, command_target
+    FROM dbo.IGC_AutoStat
+    WHERE CharacterId = @CharacterId;
 END
 GO
 
@@ -1016,11 +1169,11 @@ IF OBJECT_ID(N'dbo.IGC_LoadGuideQuestInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_LoadGuideQuestInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_LoadGuideQuestInfo]
-    @p1 INT = NULL
+    @CharacterId INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [quest_id], CAST(0 AS INT) AS [count], CAST(0 AS INT) AS [state], CAST(0 AS BIGINT) AS [date] WHERE 1 = 0;
+    SELECT quest_id, [count], [state], [date] FROM dbo.IGC_GuideQuestInfo WHERE CharacterId = @CharacterId;
 END
 GO
 
@@ -1028,11 +1181,13 @@ IF OBJECT_ID(N'dbo.IGC_LoadItemBankInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_LoadItemBankInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_LoadItemBankInfo]
-    @p1 INT = NULL
+    @CharacterID INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [bank_type], CAST(0 AS INT) AS [bank_level], CAST(0 AS INT) AS [cur_item_count] WHERE 1 = 0;
+    SELECT bank_type, bank_level, cur_item_count
+    FROM dbo.IGC_ItemBank
+    WHERE CharacterID = @CharacterID;
 END
 GO
 
@@ -1040,11 +1195,11 @@ IF OBJECT_ID(N'dbo.IGC_LoadMonsterKillCountData', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_LoadMonsterKillCountData];
 GO
 CREATE PROCEDURE dbo.[IGC_LoadMonsterKillCountData]
-    @p1 INT = NULL
+    @CharacterId INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [monster_id], CAST(0 AS INT) AS [kill_count] WHERE 1 = 0;
+    SELECT monster_id, kill_count FROM dbo.IGC_MonsterKillCount WHERE CharacterId = @CharacterId;
 END
 GO
 
@@ -1052,11 +1207,11 @@ IF OBJECT_ID(N'dbo.IGC_LoadMuQuestInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_LoadMuQuestInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_LoadMuQuestInfo]
-    @p1 INT = NULL
+    @CharacterId INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [quest_id], CAST(0 AS INT) AS [state], CAST(0 AS INT) AS [objective], CAST(0 AS BIGINT) AS [date] WHERE 1 = 0;
+    SELECT quest_id, [state], objective, [date] FROM dbo.IGC_MuQuestInfo WHERE CharacterId = @CharacterId;
 END
 GO
 
@@ -1064,21 +1219,24 @@ IF OBJECT_ID(N'dbo.IGC_MonsterSoulConverterGainInfoSet', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MonsterSoulConverterGainInfoSet];
 GO
 CREATE PROCEDURE dbo.[IGC_MonsterSoulConverterGainInfoSet]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 BIGINT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL,
-    @p9 INT = NULL,
-    @p10 INT = NULL,
-    @p11 INT = NULL,
-    @p12 INT = NULL
+    @Name       VARCHAR(128) = NULL,
+    @ItemCode   INT = 0,
+    @SerialCode BIGINT = 0,
+    @ItemStatus INT = 0,
+    @GainType1  INT = -1, @GainCount1 INT = 0,
+    @GainType2  INT = -1, @GainCount2 INT = 0,
+    @GainType3  INT = -1, @GainCount3 INT = 0,
+    @GainType4  INT = -1, @GainCount4 INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    UPDATE dbo.IGC_MonsterSoulConverter
+    SET ItemStatus = ISNULL(@ItemStatus, 0),
+        GainType1 = ISNULL(@GainType1, -1), GainCount1 = ISNULL(@GainCount1, 0),
+        GainType2 = ISNULL(@GainType2, -1), GainCount2 = ISNULL(@GainCount2, 0),
+        GainType3 = ISNULL(@GainType3, -1), GainCount3 = ISNULL(@GainCount3, 0),
+        GainType4 = ISNULL(@GainType4, -1), GainCount4 = ISNULL(@GainCount4, 0)
+    WHERE Name = @Name AND ItemCode = @ItemCode AND SerialCode = @SerialCode;
     RETURN 0;
 END
 GO
@@ -1087,24 +1245,31 @@ IF OBJECT_ID(N'dbo.IGC_MonsterSoulConverterInsert', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MonsterSoulConverterInsert];
 GO
 CREATE PROCEDURE dbo.[IGC_MonsterSoulConverterInsert]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 BIGINT = NULL,
-    @p5 INT = NULL,
-    @p6 BIGINT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL,
-    @p9 INT = NULL,
-    @p10 INT = NULL,
-    @p11 INT = NULL,
-    @p12 INT = NULL,
-    @p13 INT = NULL,
-    @p14 INT = NULL,
-    @p15 INT = NULL
+    @Name              VARCHAR(128) = NULL,
+    @ItemCode          INT = 0,
+    @ItemStatus        INT = 0,
+    @SerialCode        BIGINT = 0,
+    @LeftDate          INT = 0,
+    @ExpireDateConvert BIGINT = 0,
+    @ConverterLevel    INT = 0,
+    @GainType1         INT = -1, @GainCount1 INT = 0,
+    @GainType2         INT = -1, @GainCount2 INT = 0,
+    @GainType3         INT = -1, @GainCount3 INT = 0,
+    @GainType4         INT = -1, @GainCount4 INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_MonsterSoulConverter WHERE Name = @Name AND ItemCode = @ItemCode AND SerialCode = @SerialCode)
+        UPDATE dbo.IGC_MonsterSoulConverter
+        SET ItemStatus = ISNULL(@ItemStatus, 0), LeftDate = ISNULL(@LeftDate, 0), ExpireDateConvert = ISNULL(@ExpireDateConvert, 0), ConverterLevel = ISNULL(@ConverterLevel, 0),
+            GainType1 = ISNULL(@GainType1, -1), GainCount1 = ISNULL(@GainCount1, 0),
+            GainType2 = ISNULL(@GainType2, -1), GainCount2 = ISNULL(@GainCount2, 0),
+            GainType3 = ISNULL(@GainType3, -1), GainCount3 = ISNULL(@GainCount3, 0),
+            GainType4 = ISNULL(@GainType4, -1), GainCount4 = ISNULL(@GainCount4, 0)
+        WHERE Name = @Name AND ItemCode = @ItemCode AND SerialCode = @SerialCode;
+    ELSE
+        INSERT INTO dbo.IGC_MonsterSoulConverter (Name, ItemCode, ItemStatus, SerialCode, ConverterLevel, LeftDate, ExpireDateConvert, GainType1, GainCount1, GainType2, GainCount2, GainType3, GainCount3, GainType4, GainCount4)
+        VALUES (@Name, ISNULL(@ItemCode, 0), ISNULL(@ItemStatus, 0), ISNULL(@SerialCode, 0), ISNULL(@ConverterLevel, 0), ISNULL(@LeftDate, 0), ISNULL(@ExpireDateConvert, 0), ISNULL(@GainType1, -1), ISNULL(@GainCount1, 0), ISNULL(@GainType2, -1), ISNULL(@GainCount2, 0), ISNULL(@GainType3, -1), ISNULL(@GainCount3, 0), ISNULL(@GainType4, -1), ISNULL(@GainCount4, 0));
     RETURN 0;
 END
 GO
@@ -1113,11 +1278,14 @@ IF OBJECT_ID(N'dbo.IGC_MonsterSoulConverterSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MonsterSoulConverterSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_MonsterSoulConverterSelect]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [ItemCode], CAST(0 AS INT) AS [ItemStatus], CAST(0 AS BIGINT) AS [SerialCode], CAST(0 AS INT) AS [ConverterLevel], CAST(0 AS INT) AS [ExpireDateConvert], CAST(0 AS INT) AS [GainType1], CAST(0 AS INT) AS [GainCount1], CAST(0 AS INT) AS [GainType2], CAST(0 AS INT) AS [GainCount2], CAST(0 AS INT) AS [GainType3], CAST(0 AS INT) AS [GainCount3], CAST(0 AS INT) AS [GainType4], CAST(0 AS INT) AS [GainCount4] WHERE 1 = 0;
+    SELECT ItemCode, ItemStatus, SerialCode, ConverterLevel, ExpireDateConvert,
+           GainType1, GainCount1, GainType2, GainCount2, GainType3, GainCount3, GainType4, GainCount4
+    FROM dbo.IGC_MonsterSoulConverter
+    WHERE Name = @Name;
 END
 GO
 
@@ -1125,14 +1293,18 @@ IF OBJECT_ID(N'dbo.IGC_MonsterSoulConverterUpdate', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MonsterSoulConverterUpdate];
 GO
 CREATE PROCEDURE dbo.[IGC_MonsterSoulConverterUpdate]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 BIGINT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL
+    @Name       VARCHAR(128) = NULL,
+    @ItemCode   INT = 0,
+    @SerialCode BIGINT = 0,
+    @ItemStatus INT = 0,
+    @Value      INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF @Value = 1
+        DELETE FROM dbo.IGC_MonsterSoulConverter WHERE Name = @Name AND ItemCode = @ItemCode AND SerialCode = @SerialCode;
+    ELSE
+        UPDATE dbo.IGC_MonsterSoulConverter SET ItemStatus = ISNULL(@ItemStatus, 0) WHERE Name = @Name AND ItemCode = @ItemCode AND SerialCode = @SerialCode;
     RETURN 0;
 END
 GO
@@ -1141,11 +1313,14 @@ IF OBJECT_ID(N'dbo.IGC_MonsterSoulPurchasesSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MonsterSoulPurchasesSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_MonsterSoulPurchasesSelect]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [AvailablePurchases];
+    IF NOT EXISTS (SELECT 1 FROM dbo.IGC_MonsterSoul_ItemBuyLimit WHERE Name = @Name)
+        SELECT CAST(0 AS INT) AS [AvailablePurchases];
+    ELSE
+        SELECT AvailablePurchases FROM dbo.IGC_MonsterSoul_ItemBuyLimit WHERE Name = @Name;
 END
 GO
 
@@ -1153,11 +1328,15 @@ IF OBJECT_ID(N'dbo.IGC_MonsterSoulPurchasesUpdate', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MonsterSoulPurchasesUpdate];
 GO
 CREATE PROCEDURE dbo.[IGC_MonsterSoulPurchasesUpdate]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL
+    @Name               VARCHAR(128) = NULL,
+    @AvailablePurchases INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_MonsterSoul_ItemBuyLimit WHERE Name = @Name)
+        UPDATE dbo.IGC_MonsterSoul_ItemBuyLimit SET AvailablePurchases = ISNULL(@AvailablePurchases, 0) WHERE Name = @Name;
+    ELSE
+        INSERT INTO dbo.IGC_MonsterSoul_ItemBuyLimit (Name, AvailablePurchases) VALUES (@Name, ISNULL(@AvailablePurchases, 0));
     RETURN 0;
 END
 GO
@@ -1166,10 +1345,11 @@ IF OBJECT_ID(N'dbo.IGC_MuunConditionInfoDel', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MuunConditionInfoDel];
 GO
 CREATE PROCEDURE dbo.[IGC_MuunConditionInfoDel]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_Muun_ConditionInfo WHERE Name = @Name;
     RETURN 0;
 END
 GO
@@ -1178,11 +1358,13 @@ IF OBJECT_ID(N'dbo.IGC_MuunConditionInfoGetLoad', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MuunConditionInfoGetLoad];
 GO
 CREATE PROCEDURE dbo.[IGC_MuunConditionInfoGetLoad]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [SlotIndex], CAST(0 AS INT) AS [ConditionType], CAST(0 AS INT) AS [Value] WHERE 1 = 0;
+    SELECT SlotIndex, ConditionType, [Value]
+    FROM dbo.IGC_Muun_ConditionInfo
+    WHERE Name = @Name;
 END
 GO
 
@@ -1190,13 +1372,19 @@ IF OBJECT_ID(N'dbo.IGC_MuunConditionInfoSetSave', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MuunConditionInfoSetSave];
 GO
 CREATE PROCEDURE dbo.[IGC_MuunConditionInfoSetSave]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL
+    @Name          VARCHAR(128) = NULL,
+    @SlotIndex     INT = 0,
+    @ConditionType INT = 0,
+    @Value         INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_Muun_ConditionInfo WHERE Name = @Name AND SlotIndex = @SlotIndex)
+        UPDATE dbo.IGC_Muun_ConditionInfo SET ConditionType = ISNULL(@ConditionType, 0), [Value] = ISNULL(@Value, 0)
+        WHERE Name = @Name AND SlotIndex = @SlotIndex;
+    ELSE
+        INSERT INTO dbo.IGC_Muun_ConditionInfo (Name, SlotIndex, ConditionType, [Value])
+        VALUES (@Name, ISNULL(@SlotIndex, 0), ISNULL(@ConditionType, 0), ISNULL(@Value, 0));
     RETURN 0;
 END
 GO
@@ -1205,14 +1393,21 @@ IF OBJECT_ID(N'dbo.IGC_MuunPeriodInsert', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MuunPeriodInsert];
 GO
 CREATE PROCEDURE dbo.[IGC_MuunPeriodInsert]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 BIGINT = NULL,
-    @p4 INT = NULL,
-    @p5 BIGINT = NULL
+    @Name       VARCHAR(128) = NULL,
+    @ItemType   INT = 0,
+    @Serial     BIGINT = 0,
+    @Duration   INT = 0,
+    @ExpireDate BIGINT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_Muun_Period WHERE Name = @Name AND ItemType = @ItemType AND Serial = @Serial)
+        UPDATE dbo.IGC_Muun_Period
+        SET Duration = ISNULL(@Duration, 0), ExpireDateConvert = ISNULL(@ExpireDate, 0), UsedInfo = 1
+        WHERE Name = @Name AND ItemType = @ItemType AND Serial = @Serial;
+    ELSE
+        INSERT INTO dbo.IGC_Muun_Period (Name, ItemType, Serial, Duration, ExpireDateConvert, UsedInfo)
+        VALUES (@Name, ISNULL(@ItemType, 0), ISNULL(@Serial, 0), ISNULL(@Duration, 0), ISNULL(@ExpireDate, 0), 1);
     RETURN 0;
 END
 GO
@@ -1221,11 +1416,13 @@ IF OBJECT_ID(N'dbo.IGC_MuunPeriodSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MuunPeriodSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_MuunPeriodSelect]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [ItemType], CAST(0 AS BIGINT) AS [Serial], CAST(0 AS BIGINT) AS [ExpireDateConvert] WHERE 1 = 0;
+    SELECT ItemType, Serial, ExpireDateConvert
+    FROM dbo.IGC_Muun_Period
+    WHERE Name = @Name AND UsedInfo = 1;
 END
 GO
 
@@ -1233,13 +1430,16 @@ IF OBJECT_ID(N'dbo.IGC_MuunPeriodUpdate', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MuunPeriodUpdate];
 GO
 CREATE PROCEDURE dbo.[IGC_MuunPeriodUpdate]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 BIGINT = NULL,
-    @p4 INT = NULL
+    @Name     VARCHAR(128) = NULL,
+    @ItemType INT = 0,
+    @Serial   BIGINT = 0,
+    @UsedInfo INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    UPDATE dbo.IGC_Muun_Period
+    SET UsedInfo = ISNULL(@UsedInfo, 0)
+    WHERE Name = @Name AND ItemType = @ItemType AND Serial = @Serial;
     RETURN 0;
 END
 GO
@@ -1248,14 +1448,16 @@ IF OBJECT_ID(N'dbo.IGC_PentagramInfoDelete', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PentagramInfoDelete];
 GO
 CREATE PROCEDURE dbo.[IGC_PentagramInfoDelete]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL
+    @UserGuid   INT = 0,
+    @AccountID  VARCHAR(128) = NULL,
+    @Name       VARCHAR(128) = NULL,
+    @JewelPos   INT = 0,
+    @JewelIndex INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_PentagramInfo
+    WHERE AccountID = @AccountID AND Name = @Name AND JewelPos = @JewelPos AND JewelIndex = @JewelIndex;
     RETURN 0;
 END
 GO
@@ -1264,14 +1466,17 @@ IF OBJECT_ID(N'dbo.IGC_PentagramInfoSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PentagramInfoSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_PentagramInfoSelect]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 INT = NULL
+    @UserGuid  INT = 0,
+    @AccountID VARCHAR(128) = NULL,
+    @Name      VARCHAR(128) = NULL,
+    @JewelPos  INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [JewelIndex], CAST(0 AS INT) AS [ItemType], CAST(0 AS INT) AS [ItemIndex], CAST(0 AS INT) AS [MainAttribute], CAST(0 AS INT) AS [JewelLevel], CAST(0 AS INT) AS [Rank1], CAST(0 AS INT) AS [Rank1Level], CAST(0 AS INT) AS [Rank2], CAST(0 AS INT) AS [Rank2Level], CAST(0 AS INT) AS [Rank3], CAST(0 AS INT) AS [Rank3Level], CAST(0 AS INT) AS [Rank4], CAST(0 AS INT) AS [Rank4Level], CAST(0 AS INT) AS [Rank5], CAST(0 AS INT) AS [Rank5Level], CAST(0 AS INT) AS [SetOption] WHERE 1 = 0;
+    SELECT JewelIndex, ItemType, ItemIndex, MainAttribute, JewelLevel,
+           Rank1, Rank1Level, Rank2, Rank2Level, Rank3, Rank3Level, Rank4, Rank4Level, Rank5, Rank5Level, SetOption
+    FROM dbo.IGC_PentagramInfo
+    WHERE AccountID = @AccountID AND Name = @Name AND JewelPos = @JewelPos;
 END
 GO
 
@@ -1279,14 +1484,17 @@ IF OBJECT_ID(N'dbo.IGC_PentagramInfoSelectOne', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PentagramInfoSelectOne];
 GO
 CREATE PROCEDURE dbo.[IGC_PentagramInfoSelectOne]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL
+    @AccountID  VARCHAR(128) = NULL,
+    @Name       VARCHAR(128) = NULL,
+    @JewelPos   INT = 0,
+    @JewelIndex INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [JewelIndex], CAST(0 AS INT) AS [ItemType], CAST(0 AS INT) AS [ItemIndex], CAST(0 AS INT) AS [MainAttribute], CAST(0 AS INT) AS [JewelLevel], CAST(0 AS INT) AS [SetOption] WHERE 1 = 0;
+    SELECT JewelIndex, ItemType, ItemIndex, MainAttribute, JewelLevel,
+           Rank1, Rank1Level, Rank2, Rank2Level, Rank3, Rank3Level, Rank4, Rank4Level, Rank5, Rank5Level, SetOption
+    FROM dbo.IGC_PentagramInfo
+    WHERE AccountID = @AccountID AND Name = @Name AND JewelPos = @JewelPos AND JewelIndex = @JewelIndex;
 END
 GO
 
@@ -1294,30 +1502,40 @@ IF OBJECT_ID(N'dbo.IGC_PentagramInfoUpdate', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_PentagramInfoUpdate];
 GO
 CREATE PROCEDURE dbo.[IGC_PentagramInfoUpdate]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL,
-    @p9 INT = NULL,
-    @p10 INT = NULL,
-    @p11 INT = NULL,
-    @p12 INT = NULL,
-    @p13 INT = NULL,
-    @p14 INT = NULL,
-    @p15 INT = NULL,
-    @p16 INT = NULL,
-    @p17 INT = NULL,
-    @p18 INT = NULL,
-    @p19 INT = NULL,
-    @p20 INT = NULL
+    @UserGuid      INT = 0,
+    @AccountID     VARCHAR(128) = NULL,
+    @Name          VARCHAR(128) = NULL,
+    @JewelPos      INT = 0,
+    @JewelIndex    INT = 0,
+    @ItemType      INT = 0,
+    @ItemIndex     INT = 0,
+    @MainAttribute INT = 0,
+    @JewelLevel    INT = 0,
+    @Rank1         INT = 0, @Rank1Level INT = 0,
+    @Rank2         INT = 0, @Rank2Level INT = 0,
+    @Rank3         INT = 0, @Rank3Level INT = 0,
+    @Rank4         INT = 0, @Rank4Level INT = 0,
+    @Rank5         INT = 0, @Rank5Level INT = 0,
+    @SetOption     INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [Result], CAST(0 AS INT) AS [UserGuid], CAST('' AS VARCHAR(64)) AS [AccountID], CAST('' AS VARCHAR(64)) AS [Name], CAST(0 AS INT) AS [JewelPos];
+    IF EXISTS (SELECT 1 FROM dbo.IGC_PentagramInfo WHERE AccountID = @AccountID AND Name = @Name AND JewelPos = @JewelPos AND JewelIndex = @JewelIndex)
+        UPDATE dbo.IGC_PentagramInfo
+        SET UserGuid = ISNULL(@UserGuid, 0),
+            ItemType = ISNULL(@ItemType, 0), ItemIndex = ISNULL(@ItemIndex, 0),
+            MainAttribute = ISNULL(@MainAttribute, 0), JewelLevel = ISNULL(@JewelLevel, 0),
+            Rank1 = ISNULL(@Rank1, 0), Rank1Level = ISNULL(@Rank1Level, 0),
+            Rank2 = ISNULL(@Rank2, 0), Rank2Level = ISNULL(@Rank2Level, 0),
+            Rank3 = ISNULL(@Rank3, 0), Rank3Level = ISNULL(@Rank3Level, 0),
+            Rank4 = ISNULL(@Rank4, 0), Rank4Level = ISNULL(@Rank4Level, 0),
+            Rank5 = ISNULL(@Rank5, 0), Rank5Level = ISNULL(@Rank5Level, 0),
+            SetOption = ISNULL(@SetOption, 0)
+        WHERE AccountID = @AccountID AND Name = @Name AND JewelPos = @JewelPos AND JewelIndex = @JewelIndex;
+    ELSE
+        INSERT INTO dbo.IGC_PentagramInfo (UserGuid, AccountID, Name, JewelPos, JewelIndex, ItemType, ItemIndex, MainAttribute, JewelLevel, Rank1, Rank1Level, Rank2, Rank2Level, Rank3, Rank3Level, Rank4, Rank4Level, Rank5, Rank5Level, SetOption)
+        VALUES (ISNULL(@UserGuid, 0), @AccountID, @Name, ISNULL(@JewelPos, 0), ISNULL(@JewelIndex, 0), ISNULL(@ItemType, 0), ISNULL(@ItemIndex, 0), ISNULL(@MainAttribute, 0), ISNULL(@JewelLevel, 0), ISNULL(@Rank1, 0), ISNULL(@Rank1Level, 0), ISNULL(@Rank2, 0), ISNULL(@Rank2Level, 0), ISNULL(@Rank3, 0), ISNULL(@Rank3Level, 0), ISNULL(@Rank4, 0), ISNULL(@Rank4Level, 0), ISNULL(@Rank5, 0), ISNULL(@Rank5Level, 0), ISNULL(@SetOption, 0));
+    SELECT CAST(0 AS INT) AS [Result], @UserGuid AS [UserGuid], @AccountID AS [AccountID], @Name AS [Name], @JewelPos AS [JewelPos];
 END
 GO
 
@@ -1411,11 +1629,11 @@ IF OBJECT_ID(N'dbo.IGC_ResetInfoLoad', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ResetInfoLoad];
 GO
 CREATE PROCEDURE dbo.[IGC_ResetInfoLoad]
-    @p1 INT = NULL
+    @CharacterId INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [resets_today];
+    SELECT resets_today FROM dbo.IGC_ResetInfo WHERE CharacterId = @CharacterId;
 END
 GO
 
@@ -1423,10 +1641,11 @@ IF OBJECT_ID(N'dbo.IGC_ResetInfoReset', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ResetInfoReset];
 GO
 CREATE PROCEDURE dbo.[IGC_ResetInfoReset]
-    @p1 INT = NULL
+    @CharacterId INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    UPDATE dbo.IGC_ResetInfo SET resets_today = 0 WHERE CharacterId = @CharacterId;
     RETURN 0;
 END
 GO
@@ -1435,11 +1654,15 @@ IF OBJECT_ID(N'dbo.IGC_ResetInfoSave', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_ResetInfoSave];
 GO
 CREATE PROCEDURE dbo.[IGC_ResetInfoSave]
-    @p1 INT = NULL,
-    @p2 INT = NULL
+    @CharacterId INT = 0,
+    @ResetsToday INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_ResetInfo WHERE CharacterId = @CharacterId)
+        UPDATE dbo.IGC_ResetInfo SET resets_today = ISNULL(@ResetsToday, 0) WHERE CharacterId = @CharacterId;
+    ELSE
+        INSERT INTO dbo.IGC_ResetInfo (CharacterId, resets_today) VALUES (@CharacterId, ISNULL(@ResetsToday, 0));
     RETURN 0;
 END
 GO
@@ -1448,24 +1671,25 @@ IF OBJECT_ID(N'dbo.IGC_SaveAutoStat', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_SaveAutoStat];
 GO
 CREATE PROCEDURE dbo.[IGC_SaveAutoStat]
-    @p1 INT = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL,
-    @p9 INT = NULL,
-    @p10 INT = NULL,
-    @p11 INT = NULL,
-    @p12 INT = NULL,
-    @p13 INT = NULL,
-    @p14 INT = NULL,
-    @p15 INT = NULL
+    @CharacterId      INT = 0,
+    @Enabled          INT = 0,
+    @Percentage       INT = 0,
+    @StopAtTarget     INT = 0,
+    @FreePointsMin    INT = 0,
+    @StrVal INT = 0, @DexVal INT = 0, @VitVal INT = 0, @EneVal INT = 0, @CmdVal INT = 0,
+    @StrTgt INT = 0, @DexTgt INT = 0, @VitTgt INT = 0, @EneTgt INT = 0, @CmdTgt INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_AutoStat WHERE CharacterId = @CharacterId)
+        UPDATE dbo.IGC_AutoStat
+        SET enabled = ISNULL(@Enabled, 0), percentage = ISNULL(@Percentage, 0), stop_at_target = ISNULL(@StopAtTarget, 0), free_points_min = ISNULL(@FreePointsMin, 0),
+            strength_val = ISNULL(@StrVal, 0), dexterity_val = ISNULL(@DexVal, 0), vitality_val = ISNULL(@VitVal, 0), energy_val = ISNULL(@EneVal, 0), command_val = ISNULL(@CmdVal, 0),
+            strength_target = ISNULL(@StrTgt, 0), dexterity_target = ISNULL(@DexTgt, 0), vitality_target = ISNULL(@VitTgt, 0), energy_target = ISNULL(@EneTgt, 0), command_target = ISNULL(@CmdTgt, 0)
+        WHERE CharacterId = @CharacterId;
+    ELSE
+        INSERT INTO dbo.IGC_AutoStat (CharacterId, enabled, percentage, stop_at_target, free_points_min, strength_val, dexterity_val, vitality_val, energy_val, command_val, strength_target, dexterity_target, vitality_target, energy_target, command_target)
+        VALUES (@CharacterId, ISNULL(@Enabled, 0), ISNULL(@Percentage, 0), ISNULL(@StopAtTarget, 0), ISNULL(@FreePointsMin, 0), ISNULL(@StrVal, 0), ISNULL(@DexVal, 0), ISNULL(@VitVal, 0), ISNULL(@EneVal, 0), ISNULL(@CmdVal, 0), ISNULL(@StrTgt, 0), ISNULL(@DexTgt, 0), ISNULL(@VitTgt, 0), ISNULL(@EneTgt, 0), ISNULL(@CmdTgt, 0));
     RETURN 0;
 END
 GO
@@ -1474,14 +1698,18 @@ IF OBJECT_ID(N'dbo.IGC_SaveGuideQuestInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_SaveGuideQuestInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_SaveGuideQuestInfo]
-    @p1 INT = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 BIGINT = NULL
+    @CharacterId INT = 0,
+    @QuestId     INT = 0,
+    @Count       INT = 0,
+    @State       INT = 0,
+    @Date        BIGINT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_GuideQuestInfo WHERE CharacterId = @CharacterId AND quest_id = @QuestId)
+        UPDATE dbo.IGC_GuideQuestInfo SET [count] = ISNULL(@Count, 0), [state] = ISNULL(@State, 0), [date] = ISNULL(@Date, 0) WHERE CharacterId = @CharacterId AND quest_id = @QuestId;
+    ELSE
+        INSERT INTO dbo.IGC_GuideQuestInfo (CharacterId, quest_id, [count], [state], [date]) VALUES (@CharacterId, @QuestId, ISNULL(@Count, 0), ISNULL(@State, 0), ISNULL(@Date, 0));
     RETURN 0;
 END
 GO
@@ -1490,13 +1718,17 @@ IF OBJECT_ID(N'dbo.IGC_SaveItemBankInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_SaveItemBankInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_SaveItemBankInfo]
-    @p1 INT = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL
+    @CharacterID INT = 0,
+    @BankType    INT = 0,
+    @BankLevel   INT = 0,
+    @ItemCount   INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_ItemBank WHERE CharacterID = @CharacterID AND bank_type = @BankType)
+        UPDATE dbo.IGC_ItemBank SET bank_level = ISNULL(@BankLevel, 0), cur_item_count = ISNULL(@ItemCount, 0) WHERE CharacterID = @CharacterID AND bank_type = @BankType;
+    ELSE
+        INSERT INTO dbo.IGC_ItemBank (CharacterID, bank_type, bank_level, cur_item_count) VALUES (@CharacterID, @BankType, ISNULL(@BankLevel, 0), ISNULL(@ItemCount, 0));
     RETURN 0;
 END
 GO
@@ -1505,12 +1737,16 @@ IF OBJECT_ID(N'dbo.IGC_SaveMonsterKillCountData', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_SaveMonsterKillCountData];
 GO
 CREATE PROCEDURE dbo.[IGC_SaveMonsterKillCountData]
-    @p1 INT = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL
+    @CharacterId INT = 0,
+    @MonsterId   INT = 0,
+    @KillCount   INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_MonsterKillCount WHERE CharacterId = @CharacterId AND monster_id = @MonsterId)
+        UPDATE dbo.IGC_MonsterKillCount SET kill_count = ISNULL(@KillCount, 0) WHERE CharacterId = @CharacterId AND monster_id = @MonsterId;
+    ELSE
+        INSERT INTO dbo.IGC_MonsterKillCount (CharacterId, monster_id, kill_count) VALUES (@CharacterId, @MonsterId, ISNULL(@KillCount, 0));
     RETURN 0;
 END
 GO
@@ -1519,14 +1755,18 @@ IF OBJECT_ID(N'dbo.IGC_SaveMuQuestInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_SaveMuQuestInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_SaveMuQuestInfo]
-    @p1 INT = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 BIGINT = NULL
+    @CharacterId INT = 0,
+    @QuestId     INT = 0,
+    @State       INT = 0,
+    @Objective   INT = 0,
+    @Date        BIGINT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_MuQuestInfo WHERE CharacterId = @CharacterId AND quest_id = @QuestId)
+        UPDATE dbo.IGC_MuQuestInfo SET [state] = ISNULL(@State, 0), objective = ISNULL(@Objective, 0), [date] = ISNULL(@Date, 0) WHERE CharacterId = @CharacterId AND quest_id = @QuestId;
+    ELSE
+        INSERT INTO dbo.IGC_MuQuestInfo (CharacterId, quest_id, [state], objective, [date]) VALUES (@CharacterId, @QuestId, ISNULL(@State, 0), ISNULL(@Objective, 0), ISNULL(@Date, 0));
     RETURN 0;
 END
 GO
@@ -1664,14 +1904,16 @@ IF OBJECT_ID(N'dbo.IGC_WingCoreInfoDelete', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_WingCoreInfoDelete];
 GO
 CREATE PROCEDURE dbo.[IGC_WingCoreInfoDelete]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL
+    @UserGuid  INT = 0,
+    @AccountID VARCHAR(128) = NULL,
+    @Name      VARCHAR(128) = NULL,
+    @Storage   INT = 0,
+    @CoreIndex INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_WingCoreInfo
+    WHERE AccountID = @AccountID AND Name = @Name AND [Storage] = @Storage AND CoreIndex = @CoreIndex;
     RETURN 0;
 END
 GO
@@ -1680,14 +1922,16 @@ IF OBJECT_ID(N'dbo.IGC_WingCoreInfoSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_WingCoreInfoSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_WingCoreInfoSelect]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 INT = NULL
+    @UserGuid  INT = 0,
+    @AccountID VARCHAR(128) = NULL,
+    @Name      VARCHAR(128) = NULL,
+    @Storage   INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [CoreIndex], CAST(0 AS INT) AS [ItemType], CAST(0 AS INT) AS [CoreLevel], CAST(0 AS INT) AS [Option1], CAST(0 AS INT) AS [Option2] WHERE 1 = 0;
+    SELECT CoreIndex, ItemType, CoreLevel, Option1, Option2
+    FROM dbo.IGC_WingCoreInfo
+    WHERE AccountID = @AccountID AND Name = @Name AND [Storage] = @Storage;
 END
 GO
 
@@ -1695,14 +1939,16 @@ IF OBJECT_ID(N'dbo.IGC_WingCoreInfoSelectOne', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_WingCoreInfoSelectOne];
 GO
 CREATE PROCEDURE dbo.[IGC_WingCoreInfoSelectOne]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL
+    @AccountID VARCHAR(128) = NULL,
+    @Name      VARCHAR(128) = NULL,
+    @Storage   INT = 0,
+    @CoreIndex INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [CoreIndex], CAST(0 AS INT) AS [ItemType], CAST(0 AS INT) AS [CoreLevel], CAST(0 AS INT) AS [Option1], CAST(0 AS INT) AS [Option2] WHERE 1 = 0;
+    SELECT CoreIndex, ItemType, CoreLevel, Option1, Option2
+    FROM dbo.IGC_WingCoreInfo
+    WHERE AccountID = @AccountID AND Name = @Name AND [Storage] = @Storage AND CoreIndex = @CoreIndex;
 END
 GO
 
@@ -1710,18 +1956,25 @@ IF OBJECT_ID(N'dbo.IGC_WingCoreInfoUpdate', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_WingCoreInfoUpdate];
 GO
 CREATE PROCEDURE dbo.[IGC_WingCoreInfoUpdate]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL,
-    @p9 INT = NULL
+    @UserGuid  INT = 0,
+    @AccountID VARCHAR(128) = NULL,
+    @Name      VARCHAR(128) = NULL,
+    @Storage   INT = 0,
+    @CoreIndex INT = 0,
+    @ItemType  INT = 0,
+    @CoreLevel INT = 0,
+    @Option1   INT = 0,
+    @Option2   INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_WingCoreInfo WHERE AccountID = @AccountID AND Name = @Name AND [Storage] = @Storage AND CoreIndex = @CoreIndex)
+        UPDATE dbo.IGC_WingCoreInfo
+        SET UserGuid = ISNULL(@UserGuid, 0), ItemType = ISNULL(@ItemType, 0), CoreLevel = ISNULL(@CoreLevel, 0), Option1 = ISNULL(@Option1, 0), Option2 = ISNULL(@Option2, 0)
+        WHERE AccountID = @AccountID AND Name = @Name AND [Storage] = @Storage AND CoreIndex = @CoreIndex;
+    ELSE
+        INSERT INTO dbo.IGC_WingCoreInfo (UserGuid, AccountID, Name, [Storage], CoreIndex, ItemType, CoreLevel, Option1, Option2)
+        VALUES (ISNULL(@UserGuid, 0), @AccountID, @Name, ISNULL(@Storage, 0), ISNULL(@CoreIndex, 0), ISNULL(@ItemType, 0), ISNULL(@CoreLevel, 0), ISNULL(@Option1, 0), ISNULL(@Option2, 0));
     RETURN 0;
 END
 GO

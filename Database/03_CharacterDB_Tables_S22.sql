@@ -21,82 +21,106 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_Muun_Period', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_Muun_Period', N'ExpireDateConvert') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_Muun_Period) DROP TABLE dbo.IGC_Muun_Period;');
+GO
 IF OBJECT_ID(N'dbo.IGC_Muun_Period', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_Muun_Period
     (
-        ItemSerial BIGINT   NOT NULL,
-        ItemCode   INT      NOT NULL CONSTRAINT DF_MuunPer_Code DEFAULT (0),
-        ItemOption INT      NOT NULL CONSTRAINT DF_MuunPer_Opt DEFAULT (0),
-        StartDate  BIGINT   NOT NULL CONSTRAINT DF_MuunPer_Start DEFAULT (0),
-        ExpireDate BIGINT   NOT NULL CONSTRAINT DF_MuunPer_Exp DEFAULT (0),
-        CONSTRAINT PK_IGC_Muun_Period PRIMARY KEY (ItemSerial)
+        Name              VARCHAR(10) NOT NULL,
+        ItemType          INT         NOT NULL,
+        Serial            BIGINT      NOT NULL,
+        Duration          INT         NOT NULL CONSTRAINT DF_MuunPer_Dur DEFAULT (0),
+        ExpireDateConvert BIGINT      NOT NULL CONSTRAINT DF_MuunPer_Exp DEFAULT (0),
+        UsedInfo          TINYINT     NOT NULL CONSTRAINT DF_MuunPer_Used DEFAULT (1),
+        CONSTRAINT PK_IGC_Muun_Period PRIMARY KEY (Name, ItemType, Serial)
     );
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_Muun_ConditionInfo', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_Muun_ConditionInfo', N'ConditionType') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_Muun_ConditionInfo) DROP TABLE dbo.IGC_Muun_ConditionInfo;');
+GO
 IF OBJECT_ID(N'dbo.IGC_Muun_ConditionInfo', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_Muun_ConditionInfo
     (
-        Name      VARCHAR(10) NOT NULL,
-        SlotIndex INT         NOT NULL,
-        ItemCode  INT         NOT NULL CONSTRAINT DF_MuunCond_Code DEFAULT (0),
-        ItemSerial BIGINT     NOT NULL CONSTRAINT DF_MuunCond_Ser DEFAULT (0),
-        [Day]     INT         NOT NULL CONSTRAINT DF_MuunCond_Day DEFAULT (0),
-        [Status]  INT         NOT NULL CONSTRAINT DF_MuunCond_Stat DEFAULT (0),
+        Name          VARCHAR(10) NOT NULL,
+        SlotIndex     INT         NOT NULL,
+        ConditionType INT         NOT NULL CONSTRAINT DF_MuunCond_Type DEFAULT (0),
+        [Value]       INT         NOT NULL CONSTRAINT DF_MuunCond_Val DEFAULT (0),
         CONSTRAINT PK_IGC_Muun_ConditionInfo PRIMARY KEY (Name, SlotIndex)
     );
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_PentagramInfo', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_PentagramInfo', N'SetOption') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_PentagramInfo) DROP TABLE dbo.IGC_PentagramInfo;');
+GO
 IF OBJECT_ID(N'dbo.IGC_PentagramInfo', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_PentagramInfo
     (
-        UserGuid       INT         NOT NULL CONSTRAINT DF_Penta_UG DEFAULT (0),
-        AccountID      VARCHAR(10) NOT NULL CONSTRAINT DF_Penta_Acc DEFAULT (''),
-        Name           VARCHAR(10) NOT NULL,
-        JewelPos       INT         NOT NULL,
-        JewelIndex     INT         NOT NULL CONSTRAINT DF_Penta_JIdx DEFAULT (0),
-        MainAttribute  INT         NOT NULL CONSTRAINT DF_Penta_MA DEFAULT (0),
-        ItemType       INT         NOT NULL CONSTRAINT DF_Penta_IT DEFAULT (0),
-        ItemIndex      INT         NOT NULL CONSTRAINT DF_Penta_II DEFAULT (0),
-        Level          INT         NOT NULL CONSTRAINT DF_Penta_Lvl DEFAULT (0),
-        Rank1OptionNum INT         NOT NULL CONSTRAINT DF_Penta_R1N DEFAULT (0),
-        Rank1Level     INT         NOT NULL CONSTRAINT DF_Penta_R1L DEFAULT (0),
-        Rank2OptionNum INT         NOT NULL CONSTRAINT DF_Penta_R2N DEFAULT (0),
-        Rank2Level     INT         NOT NULL CONSTRAINT DF_Penta_R2L DEFAULT (0),
-        Rank3OptionNum INT         NOT NULL CONSTRAINT DF_Penta_R3N DEFAULT (0),
-        Rank3Level     INT         NOT NULL CONSTRAINT DF_Penta_R3L DEFAULT (0),
-        Rank4OptionNum INT         NOT NULL CONSTRAINT DF_Penta_R4N DEFAULT (0),
-        Rank4Level     INT         NOT NULL CONSTRAINT DF_Penta_R4L DEFAULT (0),
-        Rank5OptionNum INT         NOT NULL CONSTRAINT DF_Penta_R5N DEFAULT (0),
-        Rank5Level     INT         NOT NULL CONSTRAINT DF_Penta_R5L DEFAULT (0),
-        Serial         BIGINT      NOT NULL CONSTRAINT DF_Penta_Ser DEFAULT (0),
-        Slot           INT         NOT NULL CONSTRAINT DF_Penta_Slot DEFAULT (0),
-        CONSTRAINT PK_IGC_PentagramInfo PRIMARY KEY (Name, JewelPos)
+        UserGuid      INT         NOT NULL CONSTRAINT DF_Penta_UG DEFAULT (0),
+        AccountID     VARCHAR(10) NOT NULL,
+        Name          VARCHAR(10) NOT NULL,
+        JewelPos      INT         NOT NULL,
+        JewelIndex    INT         NOT NULL,
+        ItemType      INT         NOT NULL CONSTRAINT DF_Penta_IT DEFAULT (0),
+        ItemIndex     INT         NOT NULL CONSTRAINT DF_Penta_II DEFAULT (0),
+        MainAttribute INT         NOT NULL CONSTRAINT DF_Penta_MA DEFAULT (0),
+        JewelLevel    INT         NOT NULL CONSTRAINT DF_Penta_Lvl DEFAULT (0),
+        Rank1         INT         NOT NULL CONSTRAINT DF_Penta_R1N DEFAULT (0),
+        Rank1Level    INT         NOT NULL CONSTRAINT DF_Penta_R1L DEFAULT (0),
+        Rank2         INT         NOT NULL CONSTRAINT DF_Penta_R2N DEFAULT (0),
+        Rank2Level    INT         NOT NULL CONSTRAINT DF_Penta_R2L DEFAULT (0),
+        Rank3         INT         NOT NULL CONSTRAINT DF_Penta_R3N DEFAULT (0),
+        Rank3Level    INT         NOT NULL CONSTRAINT DF_Penta_R3L DEFAULT (0),
+        Rank4         INT         NOT NULL CONSTRAINT DF_Penta_R4N DEFAULT (0),
+        Rank4Level    INT         NOT NULL CONSTRAINT DF_Penta_R4L DEFAULT (0),
+        Rank5         INT         NOT NULL CONSTRAINT DF_Penta_R5N DEFAULT (0),
+        Rank5Level    INT         NOT NULL CONSTRAINT DF_Penta_R5L DEFAULT (0),
+        SetOption     INT         NOT NULL CONSTRAINT DF_Penta_SetOpt DEFAULT (0),
+        CONSTRAINT PK_IGC_PentagramInfo PRIMARY KEY (AccountID, Name, JewelPos, JewelIndex)
     );
+END
+ELSE
+BEGIN
+    IF COL_LENGTH(N'dbo.IGC_PentagramInfo', N'JewelLevel') IS NULL
+        ALTER TABLE dbo.IGC_PentagramInfo ADD JewelLevel INT NOT NULL CONSTRAINT DF_Penta_Lvl DEFAULT (0);
+    IF COL_LENGTH(N'dbo.IGC_PentagramInfo', N'Rank1') IS NULL
+        ALTER TABLE dbo.IGC_PentagramInfo ADD Rank1 INT NOT NULL CONSTRAINT DF_Penta_R1N DEFAULT (0);
+    IF COL_LENGTH(N'dbo.IGC_PentagramInfo', N'Rank2') IS NULL
+        ALTER TABLE dbo.IGC_PentagramInfo ADD Rank2 INT NOT NULL CONSTRAINT DF_Penta_R2N DEFAULT (0);
+    IF COL_LENGTH(N'dbo.IGC_PentagramInfo', N'Rank3') IS NULL
+        ALTER TABLE dbo.IGC_PentagramInfo ADD Rank3 INT NOT NULL CONSTRAINT DF_Penta_R3N DEFAULT (0);
+    IF COL_LENGTH(N'dbo.IGC_PentagramInfo', N'Rank4') IS NULL
+        ALTER TABLE dbo.IGC_PentagramInfo ADD Rank4 INT NOT NULL CONSTRAINT DF_Penta_R4N DEFAULT (0);
+    IF COL_LENGTH(N'dbo.IGC_PentagramInfo', N'Rank5') IS NULL
+        ALTER TABLE dbo.IGC_PentagramInfo ADD Rank5 INT NOT NULL CONSTRAINT DF_Penta_R5N DEFAULT (0);
+    IF COL_LENGTH(N'dbo.IGC_PentagramInfo', N'SetOption') IS NULL
+        ALTER TABLE dbo.IGC_PentagramInfo ADD SetOption INT NOT NULL CONSTRAINT DF_Penta_SetOpt DEFAULT (0);
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_WingCoreInfo', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_WingCoreInfo', N'Storage') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_WingCoreInfo) DROP TABLE dbo.IGC_WingCoreInfo;');
+GO
 IF OBJECT_ID(N'dbo.IGC_WingCoreInfo', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_WingCoreInfo
     (
-        UserGuid     INT         NOT NULL CONSTRAINT DF_WC_UG DEFAULT (0),
-        AccountID    VARCHAR(10) NOT NULL CONSTRAINT DF_WC_Acc DEFAULT (''),
-        Name         VARCHAR(10) NOT NULL,
-        Pos          INT         NOT NULL CONSTRAINT DF_WC_Pos DEFAULT (0),
-        CoreType     INT         NOT NULL CONSTRAINT DF_WC_Type DEFAULT (0),
-        CoreIndex    INT         NOT NULL CONSTRAINT DF_WC_Idx DEFAULT (0),
-        CoreLevel    INT         NOT NULL CONSTRAINT DF_WC_Lvl DEFAULT (0),
-        CoreOption1  INT         NOT NULL CONSTRAINT DF_WC_Op1 DEFAULT (0),
-        CoreOption2  INT         NOT NULL CONSTRAINT DF_WC_Op2 DEFAULT (0),
-        CoreOption3  INT         NOT NULL CONSTRAINT DF_WC_Op3 DEFAULT (0),
-        CoreSerial   BIGINT      NOT NULL CONSTRAINT DF_WC_Ser DEFAULT (0),
-        Slot         INT         NOT NULL CONSTRAINT DF_WC_Slot DEFAULT (0),
-        CONSTRAINT PK_IGC_WingCoreInfo PRIMARY KEY (Name, Pos, Slot)
+        UserGuid   INT         NOT NULL CONSTRAINT DF_WC_UG DEFAULT (0),
+        AccountID  VARCHAR(10) NOT NULL,
+        Name       VARCHAR(10) NOT NULL,
+        [Storage]  INT         NOT NULL,
+        CoreIndex  INT         NOT NULL,
+        ItemType   INT         NOT NULL CONSTRAINT DF_WC_ItemType DEFAULT (0),
+        CoreLevel  INT         NOT NULL CONSTRAINT DF_WC_Lvl DEFAULT (0),
+        Option1    INT         NOT NULL CONSTRAINT DF_WC_Op1 DEFAULT (0),
+        Option2    INT         NOT NULL CONSTRAINT DF_WC_Op2 DEFAULT (0),
+        CONSTRAINT PK_IGC_WingCoreInfo PRIMARY KEY (AccountID, Name, [Storage], CoreIndex)
     );
 END
 GO
@@ -533,30 +557,43 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_MonsterSoul_ItemBuyLimit', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_MonsterSoul_ItemBuyLimit', N'Name') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_MonsterSoul_ItemBuyLimit) DROP TABLE dbo.IGC_MonsterSoul_ItemBuyLimit;');
+GO
 IF OBJECT_ID(N'dbo.IGC_MonsterSoul_ItemBuyLimit', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_MonsterSoul_ItemBuyLimit
     (
-        AccountID          VARCHAR(10) NOT NULL,
-        ItemCode           INT         NOT NULL,
+        Name               VARCHAR(10) NOT NULL,
         AvailablePurchases INT         NOT NULL CONSTRAINT DF_MSIBL_Avail DEFAULT (0),
-        CONSTRAINT PK_IGC_MonsterSoul_ItemBuyLimit PRIMARY KEY (AccountID, ItemCode)
+        CONSTRAINT PK_IGC_MonsterSoul_ItemBuyLimit PRIMARY KEY (Name)
     );
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_MonsterSoulConverter', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_MonsterSoulConverter', N'SerialCode') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_MonsterSoulConverter) DROP TABLE dbo.IGC_MonsterSoulConverter;');
+GO
 IF OBJECT_ID(N'dbo.IGC_MonsterSoulConverter', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_MonsterSoulConverter
     (
-        AccountID       VARCHAR(10) NOT NULL,
-        Name            VARCHAR(10) NOT NULL,
-        ItemSerial      BIGINT      NOT NULL,
-        ConverterType   INT         NOT NULL CONSTRAINT DF_MSConv_Type DEFAULT (0),
-        CurrentCount    INT         NOT NULL CONSTRAINT DF_MSConv_Cnt DEFAULT (0),
-        RequiredCount   INT         NOT NULL CONSTRAINT DF_MSConv_Req DEFAULT (0),
-        ExpirationTime  BIGINT      NOT NULL CONSTRAINT DF_MSConv_Exp DEFAULT (0),
-        CONSTRAINT PK_IGC_MonsterSoulConverter PRIMARY KEY (Name, ItemSerial)
+        Name              VARCHAR(10) NOT NULL,
+        ItemCode          INT         NOT NULL,
+        ItemStatus        TINYINT     NOT NULL CONSTRAINT DF_MSConv_Stat DEFAULT (0),
+        SerialCode        BIGINT      NOT NULL,
+        ConverterLevel    INT         NOT NULL CONSTRAINT DF_MSConv_Lvl DEFAULT (0),
+        LeftDate          INT         NOT NULL CONSTRAINT DF_MSConv_Left DEFAULT (0),
+        ExpireDateConvert BIGINT      NOT NULL CONSTRAINT DF_MSConv_Exp DEFAULT (0),
+        GainType1         INT         NOT NULL CONSTRAINT DF_MSConv_GT1 DEFAULT (-1),
+        GainCount1        INT         NOT NULL CONSTRAINT DF_MSConv_GC1 DEFAULT (0),
+        GainType2         INT         NOT NULL CONSTRAINT DF_MSConv_GT2 DEFAULT (-1),
+        GainCount2        INT         NOT NULL CONSTRAINT DF_MSConv_GC2 DEFAULT (0),
+        GainType3         INT         NOT NULL CONSTRAINT DF_MSConv_GT3 DEFAULT (-1),
+        GainCount3        INT         NOT NULL CONSTRAINT DF_MSConv_GC3 DEFAULT (0),
+        GainType4         INT         NOT NULL CONSTRAINT DF_MSConv_GT4 DEFAULT (-1),
+        GainCount4        INT         NOT NULL CONSTRAINT DF_MSConv_GC4 DEFAULT (0),
+        CONSTRAINT PK_IGC_MonsterSoulConverter PRIMARY KEY (Name, ItemCode, SerialCode)
     );
 END
 GO
@@ -590,18 +627,38 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_ClassQuest_MonsterKill', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_ClassQuest_MonsterKill', N'MonsterIndex_1') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_ClassQuest_MonsterKill) DROP TABLE dbo.IGC_ClassQuest_MonsterKill;');
+GO
 IF OBJECT_ID(N'dbo.IGC_ClassQuest_MonsterKill', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_ClassQuest_MonsterKill
     (
-        CharacterName VARCHAR(10) NOT NULL,
-        QuestIndex    INT         NOT NULL CONSTRAINT DF_CQMK_Q DEFAULT (0),
-        Monster1Count INT         NOT NULL CONSTRAINT DF_CQMK_M1 DEFAULT (0),
-        Monster2Count INT         NOT NULL CONSTRAINT DF_CQMK_M2 DEFAULT (0),
-        Monster3Count INT         NOT NULL CONSTRAINT DF_CQMK_M3 DEFAULT (0),
-        Monster4Count INT         NOT NULL CONSTRAINT DF_CQMK_M4 DEFAULT (0),
-        Monster5Count INT         NOT NULL CONSTRAINT DF_CQMK_M5 DEFAULT (0),
-        CONSTRAINT PK_IGC_ClassQuest_MonsterKill PRIMARY KEY (CharacterName, QuestIndex)
+        CharacterName      VARCHAR(10) NOT NULL,
+        QuestIndex         INT         NOT NULL CONSTRAINT DF_CQMK_Q DEFAULT (0),
+        MonsterIndex_1     INT         NOT NULL CONSTRAINT DF_CQMK_MI1 DEFAULT (0),
+        MonsterKillCount_1 INT         NOT NULL CONSTRAINT DF_CQMK_MC1 DEFAULT (0),
+        MonsterIndex_2     INT         NOT NULL CONSTRAINT DF_CQMK_MI2 DEFAULT (0),
+        MonsterKillCount_2 INT         NOT NULL CONSTRAINT DF_CQMK_MC2 DEFAULT (0),
+        MonsterIndex_3     INT         NOT NULL CONSTRAINT DF_CQMK_MI3 DEFAULT (0),
+        MonsterKillCount_3 INT         NOT NULL CONSTRAINT DF_CQMK_MC3 DEFAULT (0),
+        MonsterIndex_4     INT         NOT NULL CONSTRAINT DF_CQMK_MI4 DEFAULT (0),
+        MonsterKillCount_4 INT         NOT NULL CONSTRAINT DF_CQMK_MC4 DEFAULT (0),
+        MonsterIndex_5     INT         NOT NULL CONSTRAINT DF_CQMK_MI5 DEFAULT (0),
+        MonsterKillCount_5 INT         NOT NULL CONSTRAINT DF_CQMK_MC5 DEFAULT (0),
+        CONSTRAINT PK_IGC_ClassQuest_MonsterKill PRIMARY KEY (CharacterName)
+    );
+END
+GO
+
+IF OBJECT_ID(N'dbo.IGC_MonsterKillCount', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.IGC_MonsterKillCount
+    (
+        CharacterId INT NOT NULL,
+        monster_id  INT NOT NULL,
+        kill_count  INT NOT NULL CONSTRAINT DF_MKC_Cnt DEFAULT (0),
+        CONSTRAINT PK_IGC_MonsterKillCount PRIMARY KEY (CharacterId, monster_id)
     );
 END
 GO
@@ -630,28 +687,36 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_GuideQuestInfo', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_GuideQuestInfo', N'CharacterId') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_GuideQuestInfo) DROP TABLE dbo.IGC_GuideQuestInfo;');
+GO
 IF OBJECT_ID(N'dbo.IGC_GuideQuestInfo', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_GuideQuestInfo
     (
-        Name          VARCHAR(10) NOT NULL,
-        QuestIndex    INT         NOT NULL,
-        QuestState    INT         NOT NULL CONSTRAINT DF_GQI_State DEFAULT (0),
-        QuestProgress INT         NOT NULL CONSTRAINT DF_GQI_Prog DEFAULT (0),
-        CONSTRAINT PK_IGC_GuideQuestInfo PRIMARY KEY (Name, QuestIndex)
+        CharacterId INT    NOT NULL,
+        quest_id    INT    NOT NULL,
+        [count]     INT    NOT NULL CONSTRAINT DF_GQI_Cnt DEFAULT (0),
+        [state]     INT    NOT NULL CONSTRAINT DF_GQI_State DEFAULT (0),
+        [date]      BIGINT NOT NULL CONSTRAINT DF_GQI_Date DEFAULT (0),
+        CONSTRAINT PK_IGC_GuideQuestInfo PRIMARY KEY (CharacterId, quest_id)
     );
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_MuQuestInfo', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_MuQuestInfo', N'CharacterId') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_MuQuestInfo) DROP TABLE dbo.IGC_MuQuestInfo;');
+GO
 IF OBJECT_ID(N'dbo.IGC_MuQuestInfo', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_MuQuestInfo
     (
-        Name         VARCHAR(10) NOT NULL,
-        Episode      INT         NOT NULL,
-        QuestSwitch  INT         NOT NULL CONSTRAINT DF_MQI_Sw DEFAULT (0),
-        AskInfo      VARBINARY(MAX) NULL,
-        CONSTRAINT PK_IGC_MuQuestInfo PRIMARY KEY (Name, Episode)
+        CharacterId INT    NOT NULL,
+        quest_id    INT    NOT NULL,
+        [state]     INT    NOT NULL CONSTRAINT DF_MQI_State DEFAULT (0),
+        objective   INT    NOT NULL CONSTRAINT DF_MQI_Obj DEFAULT (0),
+        [date]      BIGINT NOT NULL CONSTRAINT DF_MQI_Date DEFAULT (0),
+        CONSTRAINT PK_IGC_MuQuestInfo PRIMARY KEY (CharacterId, quest_id)
     );
 END
 GO
@@ -688,17 +753,40 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_ResetInfo', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_ResetInfo', N'CharacterId') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_ResetInfo) DROP TABLE dbo.IGC_ResetInfo;');
+GO
 IF OBJECT_ID(N'dbo.IGC_ResetInfo', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_ResetInfo
     (
-        Name              VARCHAR(10) NOT NULL,
-        ResetCount        INT         NOT NULL CONSTRAINT DF_RI_Cnt DEFAULT (0),
-        DailyResetCount   INT         NOT NULL CONSTRAINT DF_RI_Daily DEFAULT (0),
-        WeeklyResetCount  INT         NOT NULL CONSTRAINT DF_RI_Weekly DEFAULT (0),
-        MonthlyResetCount INT         NOT NULL CONSTRAINT DF_RI_Monthly DEFAULT (0),
-        LastResetTime     BIGINT      NOT NULL CONSTRAINT DF_RI_Time DEFAULT (0),
-        CONSTRAINT PK_IGC_ResetInfo PRIMARY KEY (Name)
+        CharacterId  INT NOT NULL,
+        resets_today INT NOT NULL CONSTRAINT DF_RI_Today DEFAULT (0),
+        CONSTRAINT PK_IGC_ResetInfo PRIMARY KEY (CharacterId)
+    );
+END
+GO
+
+IF OBJECT_ID(N'dbo.IGC_AutoStat', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.IGC_AutoStat
+    (
+        CharacterId      INT     NOT NULL,
+        enabled          TINYINT NOT NULL CONSTRAINT DF_AS_En DEFAULT (0),
+        percentage       TINYINT NOT NULL CONSTRAINT DF_AS_Pct DEFAULT (0),
+        stop_at_target   TINYINT NOT NULL CONSTRAINT DF_AS_Stop DEFAULT (0),
+        free_points_min  INT     NOT NULL CONSTRAINT DF_AS_Min DEFAULT (0),
+        strength_val     INT     NOT NULL CONSTRAINT DF_AS_SV DEFAULT (0),
+        dexterity_val    INT     NOT NULL CONSTRAINT DF_AS_DV DEFAULT (0),
+        vitality_val     INT     NOT NULL CONSTRAINT DF_AS_VV DEFAULT (0),
+        energy_val       INT     NOT NULL CONSTRAINT DF_AS_EV DEFAULT (0),
+        command_val      INT     NOT NULL CONSTRAINT DF_AS_CV DEFAULT (0),
+        strength_target  INT     NOT NULL CONSTRAINT DF_AS_ST DEFAULT (0),
+        dexterity_target INT     NOT NULL CONSTRAINT DF_AS_DT DEFAULT (0),
+        vitality_target  INT     NOT NULL CONSTRAINT DF_AS_VT DEFAULT (0),
+        energy_target    INT     NOT NULL CONSTRAINT DF_AS_ET DEFAULT (0),
+        command_target   INT     NOT NULL CONSTRAINT DF_AS_CT DEFAULT (0),
+        CONSTRAINT PK_IGC_AutoStat PRIMARY KEY (CharacterId)
     );
 END
 GO
@@ -779,20 +867,26 @@ IF COL_LENGTH(N'dbo.IGC_GremoryCase', N'ItemExpireDate') IS NULL
     ALTER TABLE dbo.IGC_GremoryCase ADD ItemExpireDate BIGINT NOT NULL CONSTRAINT DF_GC_ItemExp DEFAULT (0);
 GO
 
+IF OBJECT_ID(N'dbo.IGC_PeriodItem', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_PeriodItem', N'SerialCode') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_PeriodItem) DROP TABLE dbo.IGC_PeriodItem;');
+GO
 IF OBJECT_ID(N'dbo.IGC_PeriodItem', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_PeriodItem
     (
-        Id         BIGINT      IDENTITY(1,1) NOT NULL,
-        UserGUID   INT         NOT NULL CONSTRAINT DF_PI_UG DEFAULT (0),
-        Name       VARCHAR(10) NOT NULL,
-        ItemType   TINYINT     NOT NULL CONSTRAINT DF_PI_Type DEFAULT (0),
-        ItemCode   INT         NOT NULL CONSTRAINT DF_PI_Code DEFAULT (0),
-        ItemSerial BIGINT      NOT NULL CONSTRAINT DF_PI_Ser DEFAULT (0),
-        StartDate  BIGINT      NOT NULL CONSTRAINT DF_PI_Start DEFAULT (0),
-        ExpireDate BIGINT      NOT NULL CONSTRAINT DF_PI_Exp DEFAULT (0),
-        EffectType INT         NOT NULL CONSTRAINT DF_PI_Eff DEFAULT (0),
-        UsedInfo   TINYINT     NOT NULL CONSTRAINT DF_PI_Used DEFAULT (1),
+        Id                BIGINT      IDENTITY(1,1) NOT NULL,
+        UserGUID          INT         NOT NULL CONSTRAINT DF_PI_UG DEFAULT (0),
+        Name              VARCHAR(10) NOT NULL,
+        ItemType          TINYINT     NOT NULL CONSTRAINT DF_PI_Type DEFAULT (0),
+        ItemCode          INT         NOT NULL CONSTRAINT DF_PI_Code DEFAULT (0),
+        OptionType        TINYINT     NOT NULL CONSTRAINT DF_PI_OptType DEFAULT (0),
+        EffectType1       TINYINT     NOT NULL CONSTRAINT DF_PI_Eff1 DEFAULT (0),
+        EffectType2       TINYINT     NOT NULL CONSTRAINT DF_PI_Eff2 DEFAULT (0),
+        SerialCode        BIGINT      NOT NULL CONSTRAINT DF_PI_Ser DEFAULT (0),
+        Duration          INT         NOT NULL CONSTRAINT DF_PI_Dur DEFAULT (0),
+        BuyDateConvert    BIGINT      NOT NULL CONSTRAINT DF_PI_Buy DEFAULT (0),
+        ExpireDateConvert BIGINT      NOT NULL CONSTRAINT DF_PI_Exp DEFAULT (0),
+        UsedInfo          TINYINT     NOT NULL CONSTRAINT DF_PI_Used DEFAULT (1),
         CONSTRAINT PK_IGC_PeriodItem PRIMARY KEY (Id)
     );
 END
@@ -815,14 +909,19 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_LuckyItem', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_LuckyItem', N'DurabilitySmall') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_LuckyItem) DROP TABLE dbo.IGC_LuckyItem;');
+GO
 IF OBJECT_ID(N'dbo.IGC_LuckyItem', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_LuckyItem
     (
-        Name       VARCHAR(10) NOT NULL,
-        ItemSerial BIGINT      NOT NULL,
-        Durability INT         NOT NULL CONSTRAINT DF_LI_Dur DEFAULT (0),
-        CONSTRAINT PK_IGC_LuckyItem PRIMARY KEY (ItemSerial)
+        UserGuid        INT         NOT NULL CONSTRAINT DF_LI_UG DEFAULT (0),
+        Name            VARCHAR(10) NOT NULL,
+        ItemCode        INT         NOT NULL CONSTRAINT DF_LI_Code DEFAULT (0),
+        ItemSerial      BIGINT      NOT NULL,
+        DurabilitySmall INT         NOT NULL CONSTRAINT DF_LI_Dur DEFAULT (0),
+        CONSTRAINT PK_IGC_LuckyItem PRIMARY KEY (Name, ItemCode, ItemSerial)
     );
 END
 GO
@@ -883,16 +982,18 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_ItemBank', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_ItemBank', N'CharacterID') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_ItemBank) DROP TABLE dbo.IGC_ItemBank;');
+GO
 IF OBJECT_ID(N'dbo.IGC_ItemBank', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_ItemBank
     (
-        AccountID VARCHAR(10) NOT NULL,
-        ItemType  INT         NOT NULL,
-        ItemIndex INT         NOT NULL,
-        ItemLevel INT         NOT NULL CONSTRAINT DF_IB_Lvl DEFAULT (0),
-        ItemCount BIGINT      NOT NULL CONSTRAINT DF_IB_Cnt DEFAULT (0),
-        CONSTRAINT PK_IGC_ItemBank PRIMARY KEY (AccountID, ItemType, ItemIndex, ItemLevel)
+        CharacterID    INT NOT NULL,
+        bank_type      INT NOT NULL,
+        bank_level     INT NOT NULL CONSTRAINT DF_IB_Lvl DEFAULT (0),
+        cur_item_count INT NOT NULL CONSTRAINT DF_IB_Cnt DEFAULT (0),
+        CONSTRAINT PK_IGC_ItemBank PRIMARY KEY (CharacterID, bank_type)
     );
 END
 GO
@@ -904,11 +1005,14 @@ BEGIN
     (
         G_Number INT         NOT NULL,
         G_Name   VARCHAR(8)  NOT NULL CONSTRAINT DF_ABGM_Name DEFAULT (''),
+        G_Master VARCHAR(10) NOT NULL CONSTRAINT DF_ABGM_Master DEFAULT (''),
         MarkCnt  INT         NOT NULL CONSTRAINT DF_ABGM_Cnt DEFAULT (0),
         RegDate  DATETIME    NOT NULL CONSTRAINT DF_ABGM_Date DEFAULT (GETDATE()),
         CONSTRAINT PK_IGC_ARCA_BATTLE_GUILDMARK_REG PRIMARY KEY (G_Number)
     );
 END
+ELSE IF COL_LENGTH(N'dbo.IGC_ARCA_BATTLE_GUILDMARK_REG', N'G_Master') IS NULL
+    ALTER TABLE dbo.IGC_ARCA_BATTLE_GUILDMARK_REG ADD G_Master VARCHAR(10) NOT NULL CONSTRAINT DF_ABGM_Master DEFAULT ('');
 GO
 
 IF OBJECT_ID(N'dbo.IGC_ARCA_BATTLE_GUILD', N'U') IS NULL
@@ -925,13 +1029,17 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_ARCA_BATTLE_MEMBER', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_ARCA_BATTLE_MEMBER', N'CharName') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_ARCA_BATTLE_MEMBER) DROP TABLE dbo.IGC_ARCA_BATTLE_MEMBER;');
+GO
 IF OBJECT_ID(N'dbo.IGC_ARCA_BATTLE_MEMBER', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_ARCA_BATTLE_MEMBER
     (
+        G_Name   VARCHAR(8)  NOT NULL CONSTRAINT DF_ABM_GName DEFAULT (''),
         G_Number INT         NOT NULL,
-        Name     VARCHAR(10) NOT NULL,
-        CONSTRAINT PK_IGC_ARCA_BATTLE_MEMBER PRIMARY KEY (Name)
+        CharName VARCHAR(10) NOT NULL,
+        CONSTRAINT PK_IGC_ARCA_BATTLE_MEMBER PRIMARY KEY (CharName)
     );
 END
 GO
@@ -951,13 +1059,16 @@ IF OBJECT_ID(N'dbo.IGC_ARCA_BATTLE_WIN_GUILD', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_ARCA_BATTLE_WIN_GUILD
     (
-        ObeliskGroup INT        NOT NULL,
-        G_Number     INT        NOT NULL,
-        G_Name       VARCHAR(8) NOT NULL,
-        WinDate      DATETIME   NOT NULL CONSTRAINT DF_ABWG_Date DEFAULT (GETDATE()),
+        ObeliskGroup   INT        NOT NULL,
+        G_Number       INT        NOT NULL,
+        G_Name         VARCHAR(8) NOT NULL,
+        OuccupyObelisk INT        NOT NULL CONSTRAINT DF_ABWG_Occupy DEFAULT (0),
+        WinDate        DATETIME   NOT NULL CONSTRAINT DF_ABWG_Date DEFAULT (GETDATE()),
         CONSTRAINT PK_IGC_ARCA_BATTLE_WIN_GUILD PRIMARY KEY (ObeliskGroup)
     );
 END
+ELSE IF COL_LENGTH(N'dbo.IGC_ARCA_BATTLE_WIN_GUILD', N'OuccupyObelisk') IS NULL
+    ALTER TABLE dbo.IGC_ARCA_BATTLE_WIN_GUILD ADD OuccupyObelisk INT NOT NULL CONSTRAINT DF_ABWG_Occupy DEFAULT (0);
 GO
 
 IF OBJECT_ID(N'dbo.IGC_IceWind_Data', N'U') IS NULL
@@ -1103,10 +1214,14 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_HuntingRecord', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_HuntingRecord', N'AccountID') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_HuntingRecord) DROP TABLE dbo.IGC_HuntingRecord;');
+GO
 IF OBJECT_ID(N'dbo.IGC_HuntingRecord', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_HuntingRecord
     (
+        AccountID                VARCHAR(10) NOT NULL CONSTRAINT DF_HR_Acc DEFAULT (''),
         Name                     VARCHAR(10) NOT NULL,
         MapIndex                 INT         NOT NULL,
         mYear                    INT         NOT NULL,
@@ -1128,100 +1243,165 @@ BEGIN
         MinPentagramDamage       INT         NOT NULL CONSTRAINT DF_HR_MinP DEFAULT (0),
         GetNormalAccrueDamage    INT         NOT NULL CONSTRAINT DF_HR_GetN DEFAULT (0),
         GetPentagramAccrueDamage INT         NOT NULL CONSTRAINT DF_HR_GetP DEFAULT (0),
-        CONSTRAINT PK_IGC_HuntingRecord PRIMARY KEY (Name, MapIndex, mYear, mMonth, mDay)
+        CONSTRAINT PK_IGC_HuntingRecord PRIMARY KEY (AccountID, Name, MapIndex, mYear, mMonth, mDay)
+    );
+END
+ELSE IF COL_LENGTH(N'dbo.IGC_HuntingRecord', N'AccountID') IS NULL
+    ALTER TABLE dbo.IGC_HuntingRecord ADD AccountID VARCHAR(10) NOT NULL CONSTRAINT DF_HR_Acc DEFAULT ('');
+GO
+
+IF OBJECT_ID(N'dbo.IGC_HuntingRecord_UserOpen', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.IGC_HuntingRecord_UserOpen
+    (
+        AccountID VARCHAR(10) NOT NULL,
+        Name      VARCHAR(10) NOT NULL,
+        UserOpen  TINYINT     NOT NULL CONSTRAINT DF_HRUO_Open DEFAULT (0),
+        CONSTRAINT PK_IGC_HuntingRecord_UserOpen PRIMARY KEY (AccountID, Name)
     );
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_PartyMatching', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_PartyMatching', N'PartyLeaderName') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_PartyMatching) DROP TABLE dbo.IGC_PartyMatching;');
+GO
 IF OBJECT_ID(N'dbo.IGC_PartyMatching', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_PartyMatching
     (
-        LeaderName   VARCHAR(10) NOT NULL,
-        Title        VARCHAR(40) NOT NULL CONSTRAINT DF_PM_Title DEFAULT (''),
-        MinLevel     INT         NOT NULL CONSTRAINT DF_PM_MinL DEFAULT (1),
-        MaxLevel     INT         NOT NULL CONSTRAINT DF_PM_MaxL DEFAULT (1800),
-        HuntingGround INT        NOT NULL CONSTRAINT DF_PM_HG DEFAULT (0),
-        WantedClass  INT         NOT NULL CONSTRAINT DF_PM_WC DEFAULT (0),
-        MemberCount  INT         NOT NULL CONSTRAINT DF_PM_MC DEFAULT (1),
-        UsePassword  TINYINT     NOT NULL CONSTRAINT DF_PM_UP DEFAULT (0),
-        [Password]   VARCHAR(10) NOT NULL CONSTRAINT DF_PM_PW DEFAULT (''),
-        WantElf      TINYINT     NOT NULL CONSTRAINT DF_PM_Elf DEFAULT (0),
-        AutoAccept   TINYINT     NOT NULL CONSTRAINT DF_PM_Auto DEFAULT (0),
-        ServerCode   INT         NOT NULL CONSTRAINT DF_PM_Srv DEFAULT (0),
-        PartyNumber  INT         NOT NULL CONSTRAINT DF_PM_PNum DEFAULT (0),
-        CONSTRAINT PK_IGC_PartyMatching PRIMARY KEY (LeaderName)
+        PartyLeaderName    VARCHAR(10) NOT NULL,
+        Title              VARCHAR(40) NOT NULL CONSTRAINT DF_PM_Title DEFAULT (''),
+        [PassWord]         VARCHAR(10) NOT NULL CONSTRAINT DF_PM_PW DEFAULT (''),
+        MinLevel           INT         NOT NULL CONSTRAINT DF_PM_MinL DEFAULT (1),
+        MaxLevel           INT         NOT NULL CONSTRAINT DF_PM_MaxL DEFAULT (1800),
+        CurMemberCount     INT         NOT NULL CONSTRAINT DF_PM_MC DEFAULT (1),
+        IsEnergyElfInParty TINYINT     NOT NULL CONSTRAINT DF_PM_IEElf DEFAULT (0),
+        UsePassWord        TINYINT     NOT NULL CONSTRAINT DF_PM_UP DEFAULT (0),
+        AcceptType         TINYINT     NOT NULL CONSTRAINT DF_PM_Acc DEFAULT (0),
+        Channel            INT         NOT NULL CONSTRAINT DF_PM_Ch DEFAULT (0),
+        GensType           TINYINT     NOT NULL CONSTRAINT DF_PM_Gens DEFAULT (0),
+        EnergyElfRequire   TINYINT     NOT NULL CONSTRAINT DF_PM_ReqElf DEFAULT (0),
+        LeaderLevel        INT         NOT NULL CONSTRAINT DF_PM_LLvl DEFAULT (1),
+        LeaderClass        INT         NOT NULL CONSTRAINT DF_PM_LCls DEFAULT (0),
+        CONSTRAINT PK_IGC_PartyMatching PRIMARY KEY (PartyLeaderName)
     );
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_PartyMatchingWait', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_PartyMatchingWait', N'MemberLevel') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_PartyMatchingWait) DROP TABLE dbo.IGC_PartyMatchingWait;');
+GO
 IF OBJECT_ID(N'dbo.IGC_PartyMatchingWait', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_PartyMatchingWait
     (
-        LeaderName VARCHAR(10) NOT NULL,
-        MemberName VARCHAR(10) NOT NULL,
-        [Class]    INT         NOT NULL CONSTRAINT DF_PMW_Cls DEFAULT (0),
-        [Level]    INT         NOT NULL CONSTRAINT DF_PMW_Lvl DEFAULT (1),
-        ServerCode INT         NOT NULL CONSTRAINT DF_PMW_Srv DEFAULT (0),
-        CONSTRAINT PK_IGC_PartyMatchingWait PRIMARY KEY (LeaderName, MemberName)
+        LeaderName           VARCHAR(10) NOT NULL,
+        MemberName           VARCHAR(10) NOT NULL,
+        [Class]              INT         NOT NULL CONSTRAINT DF_PMW_Cls DEFAULT (0),
+        MemberLevel          INT         NOT NULL CONSTRAINT DF_PMW_Lvl DEFAULT (1),
+        DBNumber             INT         NOT NULL CONSTRAINT DF_PMW_DBN DEFAULT (0),
+        MemberEnergyElf      TINYINT     NOT NULL CONSTRAINT DF_PMW_Elf DEFAULT (0),
+        MemberMuHelperAssist TINYINT     NOT NULL CONSTRAINT DF_PMW_MHA DEFAULT (0),
+        JoinType             INT         NOT NULL CONSTRAINT DF_PMW_JT DEFAULT (0),
+        CONSTRAINT PK_IGC_PartyMatchingWait PRIMARY KEY (MemberName)
     );
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_PartyMatchingSettings', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.IGC_PartyMatchingSettings
+    (
+        Name             VARCHAR(10) NOT NULL,
+        Title            VARCHAR(40) NOT NULL CONSTRAINT DF_PMS_Title DEFAULT (''),
+        [PassWord]       VARCHAR(10) NOT NULL CONSTRAINT DF_PMS_PW DEFAULT (''),
+        MinLevel         INT         NOT NULL CONSTRAINT DF_PMS_MinL DEFAULT (1),
+        MaxLevel         INT         NOT NULL CONSTRAINT DF_PMS_MaxL DEFAULT (1800),
+        UsePassWord      TINYINT     NOT NULL CONSTRAINT DF_PMS_UP DEFAULT (0),
+        AcceptType       TINYINT     NOT NULL CONSTRAINT DF_PMS_Acc DEFAULT (0),
+        EnergyElfRequire TINYINT     NOT NULL CONSTRAINT DF_PMS_ReqElf DEFAULT (0),
+        CONSTRAINT PK_IGC_PartyMatchingSettings PRIMARY KEY (Name)
+    );
+END
+GO
+
+IF OBJECT_ID(N'dbo.IGC_PartyInfo', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_PartyInfo', N'LastUseDateConvert') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_PartyInfo) DROP TABLE dbo.IGC_PartyInfo;');
+GO
 IF OBJECT_ID(N'dbo.IGC_PartyInfo', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_PartyInfo
     (
-        PartyNumber INT         NOT NULL,
-        LeaderName  VARCHAR(10) NOT NULL,
-        ServerCode  INT         NOT NULL CONSTRAINT DF_PInfo_Srv DEFAULT (0),
-        CONSTRAINT PK_IGC_PartyInfo PRIMARY KEY (PartyNumber)
+        Id                 INT         IDENTITY(1,1) NOT NULL,
+        LeaderName         VARCHAR(10) NOT NULL,
+        Channel            INT         NOT NULL CONSTRAINT DF_PInfo_Ch DEFAULT (0),
+        UserCount          INT         NOT NULL CONSTRAINT DF_PInfo_Cnt DEFAULT (1),
+        LastUseDateConvert BIGINT      NOT NULL CONSTRAINT DF_PInfo_Last DEFAULT (0),
+        CONSTRAINT PK_IGC_PartyInfo PRIMARY KEY (Id),
+        CONSTRAINT UQ_IGC_PartyInfo_Leader UNIQUE (LeaderName)
     );
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_PartyMember', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_PartyMember', N'PartyId') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_PartyMember) DROP TABLE dbo.IGC_PartyMember;');
+GO
 IF OBJECT_ID(N'dbo.IGC_PartyMember', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_PartyMember
     (
-        PartyNumber INT         NOT NULL,
-        Name        VARCHAR(10) NOT NULL,
-        ServerCode  INT         NOT NULL CONSTRAINT DF_PMem_Srv DEFAULT (0),
-        IsOnline    TINYINT     NOT NULL CONSTRAINT DF_PMem_On DEFAULT (1),
-        MuHelperAssist TINYINT  NOT NULL CONSTRAINT DF_PMem_MHA DEFAULT (0),
-        CONSTRAINT PK_IGC_PartyMember PRIMARY KEY (PartyNumber, Name)
+        PartyId          INT         NOT NULL,
+        UserName         VARCHAR(10) NOT NULL,
+        Channel          INT         NOT NULL CONSTRAINT DF_PMem_Ch DEFAULT (0),
+        cLevel           INT         NOT NULL CONSTRAINT DF_PMem_Lvl DEFAULT (1),
+        [Class]          INT         NOT NULL CONSTRAINT DF_PMem_Cls DEFAULT (0),
+        IsLeader         TINYINT     NOT NULL CONSTRAINT DF_PMem_Lead DEFAULT (0),
+        IsEnergyElf      TINYINT     NOT NULL CONSTRAINT DF_PMem_Elf DEFAULT (0),
+        IsMuHelperAssist TINYINT     NOT NULL CONSTRAINT DF_PMem_MHA DEFAULT (0),
+        IsOnline         TINYINT     NOT NULL CONSTRAINT DF_PMem_On DEFAULT (1),
+        LastChangeTime   BIGINT      NOT NULL CONSTRAINT DF_PMem_Time DEFAULT (0),
+        CONSTRAINT PK_IGC_PartyMember PRIMARY KEY (PartyId, UserName)
     );
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_GuildMatching', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_GuildMatching', N'GuildNum') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_GuildMatching) DROP TABLE dbo.IGC_GuildMatching;');
+GO
 IF OBJECT_ID(N'dbo.IGC_GuildMatching', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_GuildMatching
     (
-        GuildNumber   INT         NOT NULL,
-        GuildName     VARCHAR(8)  NOT NULL,
-        MasterName    VARCHAR(10) NOT NULL,
-        Memo          VARCHAR(40) NOT NULL CONSTRAINT DF_GM_Memo DEFAULT (''),
-        InterestType  INT         NOT NULL CONSTRAINT DF_GM_Int DEFAULT (0),
-        LevelRange    INT         NOT NULL CONSTRAINT DF_GM_Lvl DEFAULT (0),
-        ClassType     INT         NOT NULL CONSTRAINT DF_GM_Cls DEFAULT (0),
-        MemberCount   INT         NOT NULL CONSTRAINT DF_GM_Cnt DEFAULT (1),
-        CONSTRAINT PK_IGC_GuildMatching PRIMARY KEY (GuildNumber)
+        identNo           INT          IDENTITY(1,1) NOT NULL,
+        GuildNum          INT          NOT NULL,
+        GuildName         VARCHAR(8)   NOT NULL,
+        GuildMasterName   VARCHAR(10)  NOT NULL,
+        GuildMasterLevel  INT          NOT NULL CONSTRAINT DF_GM_GMLvl DEFAULT (1),
+        GuildMemberCnt    INT          NOT NULL CONSTRAINT DF_GM_Cnt DEFAULT (1),
+        Memo              VARCHAR(40)  NOT NULL CONSTRAINT DF_GM_Memo DEFAULT (''),
+        GensType          TINYINT      NOT NULL CONSTRAINT DF_GM_Gens DEFAULT (0),
+        [Description]     VARCHAR(100) NOT NULL CONSTRAINT DF_GM_Desc DEFAULT (''),
+        ReqMinLevel       INT          NOT NULL CONSTRAINT DF_GM_MinL DEFAULT (1),
+        ReqMaxLevel       INT          NOT NULL CONSTRAINT DF_GM_MaxL DEFAULT (1800),
+        GuildAverageLevel INT          NOT NULL CONSTRAINT DF_GM_AvgL DEFAULT (1),
+        CONSTRAINT PK_IGC_GuildMatching PRIMARY KEY (GuildNum)
     );
 END
 GO
 
+IF OBJECT_ID(N'dbo.IGC_GuildMatchingWait', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.IGC_GuildMatchingWait', N'GuildNum') IS NULL
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM dbo.IGC_GuildMatchingWait) DROP TABLE dbo.IGC_GuildMatchingWait;');
+GO
 IF OBJECT_ID(N'dbo.IGC_GuildMatchingWait', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.IGC_GuildMatchingWait
     (
-        GuildNumber INT         NOT NULL,
-        Name        VARCHAR(10) NOT NULL,
-        [Class]     INT         NOT NULL CONSTRAINT DF_GMW_Cls DEFAULT (0),
-        [Level]     INT         NOT NULL CONSTRAINT DF_GMW_Lvl DEFAULT (1),
-        [State]     INT         NOT NULL CONSTRAINT DF_GMW_State DEFAULT (0),
-        CONSTRAINT PK_IGC_GuildMatchingWait PRIMARY KEY (GuildNumber, Name)
+        GuildNum       INT         NOT NULL,
+        ApplicantName  VARCHAR(10) NOT NULL,
+        ApplicantClass INT         NOT NULL CONSTRAINT DF_GMW_Cls DEFAULT (0),
+        ApplicantLevel INT         NOT NULL CONSTRAINT DF_GMW_Lvl DEFAULT (1),
+        [State]        INT         NOT NULL CONSTRAINT DF_GMW_State DEFAULT (0),
+        CONSTRAINT PK_IGC_GuildMatchingWait PRIMARY KEY (ApplicantName)
     );
 END
 GO

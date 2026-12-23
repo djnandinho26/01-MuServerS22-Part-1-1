@@ -5786,7 +5786,7 @@ void GameProtocol::CGInventoryItemMove(PMSG_INVENTORYITEMMOVE * lpMsg, int aInde
 			}
 		}
 	}
-	int type = (ItemInfo[I_TYPE] + ((ItemInfo[I_NOPTION] & 0x80 )*2)) + ((ItemInfo[I_380OPTION] & 0xF0)<<5);
+	int type = (ItemInfo[I_TYPE] + ((ItemInfo[I_NOPTION] & 0x80 )*2)) + ((ItemInfo[I_380OPTION] & 0xF0)<<5) + DBI_GET_TYPE_BIT13(ItemInfo[I_380OPTION]);
 
 	if( it_type != 8 )
 	{
@@ -5835,7 +5835,7 @@ void GameProtocol::CGInventoryItemMove(PMSG_INVENTORYITEMMOVE * lpMsg, int aInde
 
 	if (lpMsg->tFlag == 21)
 	{
-		int type = (ItemInfo[I_TYPE] + ((ItemInfo[I_NOPTION] & 0x80) * 2)) + ((ItemInfo[I_380OPTION] & 0xF0) << 5);
+		int type = (ItemInfo[I_TYPE] + ((ItemInfo[I_NOPTION] & 0x80) * 2)) + ((ItemInfo[I_380OPTION] & 0xF0) << 5) + DBI_GET_TYPE_BIT13(ItemInfo[I_380OPTION]);
 
 		// dump 1405D87CD: only event items (KindA 11) go to the event inventory (the test was inverted here)
 		if (IsEventItem(type) == FALSE)
@@ -15624,7 +15624,8 @@ void GameProtocol::CGUseItemRecv(PMSG_USEITEM* lpMsg, int aIndex)
 				GCReFillSend(aIndex, gObj[aIndex].Life, 0xFD, 1, gObj[aIndex].iShield);
 			}
 		}
-		else if (citem->m_Type >= ITEMGET(15, 0) ||	// Group 15 - Scrolls
+		else if (GetItemKindA(citem->m_Type) == 10 ||	// Skill scrolls/orbs (S22)
+			(citem->m_Type >= ITEMGET(15, 0) && citem->m_Type < ITEMGET(16, 0)) ||	// Group 15 - Scrolls
 			citem->m_Type == ITEMGET(12, 7) || // Orb of Twisting Slash
 			(citem->m_Type >= ITEMGET(12, 8) && citem->m_Type <= ITEMGET(12, 24)) ||	// Orbs
 			citem->m_Type == ITEMGET(12, 35) ||

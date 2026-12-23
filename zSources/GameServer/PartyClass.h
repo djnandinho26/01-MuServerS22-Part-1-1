@@ -117,6 +117,7 @@ public:
 
 	int m_PartyCount;	// 4
 	PARTY_STRUCT * m_PartyS;	// 8
+	ULONGLONG * m_pLastLifeSend;
 	char m_szTempPaint[256];	// 56B88
 
 };

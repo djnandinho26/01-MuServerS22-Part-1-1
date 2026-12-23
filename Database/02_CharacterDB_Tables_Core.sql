@@ -529,17 +529,24 @@ BEGIN
     CREATE TABLE dbo.T_FriendMail
     (
         GUID       INT            NOT NULL,
-        MemoIndex  INT            IDENTITY(1,1) NOT NULL,
+        MemoIndex  INT            IDENTITY(11,1) NOT NULL,
         FriendName VARCHAR(10)    NOT NULL,
         wDate      SMALLDATETIME  NOT NULL CONSTRAINT DF_Mail_Date DEFAULT (GETDATE()),
         Subject    VARCHAR(50)    NOT NULL CONSTRAINT DF_Mail_Subj DEFAULT (''),
         bRead      TINYINT        NOT NULL CONSTRAINT DF_Mail_Read DEFAULT (0),
         Memo       VARBINARY(1000) NULL,
-        Photo      VARBINARY(18)  NULL,
+        Photo      VARBINARY(20)  NULL,
         Dir        TINYINT        NOT NULL CONSTRAINT DF_Mail_Dir DEFAULT (0),
         Act        TINYINT        NOT NULL CONSTRAINT DF_Mail_Act DEFAULT (0),
         CONSTRAINT PK_T_FriendMail PRIMARY KEY (GUID, MemoIndex)
     );
+END
+ELSE
+BEGIN
+    IF COL_LENGTH(N'dbo.T_FriendMail', N'Photo') IS NOT NULL AND COL_LENGTH(N'dbo.T_FriendMail', N'Photo') < 20
+        ALTER TABLE dbo.T_FriendMail ALTER COLUMN Photo VARBINARY(20) NULL;
+    IF ISNULL(IDENT_CURRENT(N'dbo.T_FriendMail'), 0) < 11
+        DBCC CHECKIDENT (N'dbo.T_FriendMail', RESEED, 11);
 END
 GO
 
@@ -649,6 +656,19 @@ BEGIN
         Name        VARCHAR(10) NOT NULL,
         mTotalScore INT         NOT NULL CONSTRAINT DF_Bomb_Score DEFAULT (0),
         CONSTRAINT PK_T_BombGameScore PRIMARY KEY (AccountID, Name)
+    );
+END
+GO
+
+/* Crywolf */
+IF OBJECT_ID(N'dbo.MuCrywolf_DATA', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.MuCrywolf_DATA
+    (
+        MAP_SVR_GROUP  INT NOT NULL,
+        CRYWOLF_OCCUFY INT NOT NULL CONSTRAINT DF_CW_Occufy DEFAULT (0),
+        CRYWOLF_STATE  INT NOT NULL CONSTRAINT DF_CW_State DEFAULT (0),
+        CONSTRAINT PK_MuCrywolf_DATA PRIMARY KEY (MAP_SVR_GROUP)
     );
 END
 GO

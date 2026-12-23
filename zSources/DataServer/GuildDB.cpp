@@ -857,9 +857,9 @@ BOOL CGuildDB::InsertGuildMatchingList(_stGuildMatchingList stList)
 	memcpy(szDescription, stList.szDescription, 100);
 	szDescription[100] = 0;
 
-	BOOL bResult = this->m_GuildMemberDB.ExecQuery("EXEC IGC_InsertGuildMatchingList '%s', '%s', %d, %d, %d, \"%s\", %d, \"%s\", %d, %d, %d",
+	BOOL bResult = this->m_GuildMemberDB.ExecQuery("EXEC IGC_InsertGuildMatchingList '%s', '%s', %d, %d, %d, '%s', %d, '%s', %d, %d, %d",
 		SQL_ESCAPE(szGuildName), SQL_ESCAPE(szRegistrant), stList.nGuildNumber, stList.nGuildMasterLevel, stList.btGuildMemberCnt,
-		SQL_ESCAPE_DQ(szMemo), stList.btGensType, SQL_ESCAPE_DQ(szDescription), stList.wReqMinLevel, stList.wReqMaxLevel, stList.wGuildAverageLevel);
+		SQL_ESCAPE(szMemo), stList.btGensType, SQL_ESCAPE(szDescription), stList.wReqMinLevel, stList.wReqMaxLevel, stList.wGuildAverageLevel);
 
 	this->m_GuildMemberDB.Close();
 	LeaveCriticalSection(&this->m_MemberLock);
