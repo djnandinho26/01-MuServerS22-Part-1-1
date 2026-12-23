@@ -191,3 +191,30 @@ Confirmados em `MuClient/unpacked_main.exe` apontando para wrappers `.text` que 
 | **S2C `0xC2:02` (Member List)** | `0x008CF1DA` | Header 8B (`pkt[6]` count), stride `0x0B` (1B index + 10B nome). | `SendMemberList` limita `count < 255` e `size <= 65535`. |
 | **S2C `0xC1:04` (Chat Message)** | `0x008CFC33` (`0x008CFC63`) | `pkt[3]` index, `pkt[4]` len (`cmp eax, 0x64` → **máximo 100 bytes**), `pkt[5..]` texto com `Xor3`. | `OnChatMessage` rejeita `length == 0 || length > 100` e define `out[4] = (BYTE)length`. |
 | **S2C `0xC1:0D` (Notice)** | `0x00FED45A` | Mensagem de aviso (`pkt[5]`, terminador em `pkt[0x68] = 0`). | Documentado para referência. |
+
+---
+
+## Sistema Dark Spirit / Divine Spirit (S19+ → S22) — `unpacked_main.exe 1.21.28.0`
+
+Verificação estática completa do sistema de Dark Spirit / Divine Spirit e ataque automático (Season 19+ → S22) em `MuClient/unpacked_main.exe` (`1.21.28.0`, ImageBase `0x00400000`). Nenhuma hook da `IGC.dll` (`zSources/ClientDLL/`) intercepta esses pacotes ou funções.
+
+### Classes, Offsets e Instanciação (`CreatePet`)
+
+| Símbolo / Estrutura | Endereço (VA) / Offset | Detalhes Confirmados |
+| :--- | :--- | :--- |
+| **`CSPetSystem` / `CSPetDarkSpirit` / `CSPetDivineSpirit`** | RTTI: `.?AVCSPetSystem@@` (`0x020BBA48`), `.?AVCSPetDarkSpirit@@` (`0x020BBA64`, vtable `0x01D55ADC`, COL `0x01F24804`), `.?AVCSPetDivineSpirit@@` (`0x020BBA84`, vtable `0x01D55AFC`, COL `0x01F24850`) | Ambos os pets alocam `0x3690` bytes e gravam **`PetType (+0x3684) = 0`** (`0x0072F18D` e `0x00732C9E`), lido por `GetPetType()` (`0x0073710D`). |
+| **`CHARACTER::m_pPet`** | `CHARACTER + 0x31F8` | Ponteiro para a instância ativa de `CSPetSystem*`. |
+| **`CSPetSystem::m_byCommand`** | `petObj + 0x368C` | Inicializado em `0` (`Normal`) em `0x0072E644`; gravado por `CSPetDarkSpirit::SetCommand` (`0x0072EE14`); lido **apenas** pelo renderer de ícone/UV em `0x00732823` (`0x00732AFF`, `0x00732B31`, `0x00732C1B`). Confirma que o servidor **precisa** enviar `S2C 0xC7` (`Command=1`) no login/equip/respawn para sincronizar o estado visual. |
+| **`CreatePet`** | `0x009FD7D3` (`0x009FD81A..0x009FD84F`) | Instancia `CSPetDarkSpirit` (`0x0072F14C`) para `0x1A05` (`ITEMGET(13,5)`) e `CSPetDivineSpirit` (`0x00732C5D`) para `0x28F8` (`ITEMGET(20,248)`), `0x28F9` (`ITEMGET(20,249)`), `0x28FA` (`ITEMGET(20,250)`) e `0x2900` (`ITEMGET(20,256)`). Paridade 100% com `user.cpp:18264-18267`. |
+
+### Protocolo S2C / C2S e Fluxo de Ataque
+
+| Direção / Opcode | Endereço (VA) | Evidência Estática / Layout | Paridade (`GameServer` / `ProtocolTranslate.cpp`) |
+| :--- | :--- | :--- | :--- |
+| **S2C `0xC7` (`ReceivePetCommand`)** | `ProtocolCore[0xC7]` `0x0105872B` → `0x01042CCB` → `SetPetCommand` `0x00A00CAD` → `CSPetDarkSpirit::SetCommand` `0x0072EE06` | Lê `Command = pkt[4]`, `Target = (pkt[5]<<8)\|pkt[6]`, grava `[petObj+0x368C]`; se `Command == 3`, resolve alvo em `[petObj+8]` e seta `[petObj+0x3270]=1`. | `DarkSpirit.cpp:791` (`0xC1`) → `S2C_H_C1_TO_C7` (`ProtocolTranslate.cpp:1045`). **100% compatível.** |
+| **S2C `0xA8` (`ReceivePetAttack`)** | `ProtocolCore[0xA8]` `0x01058739` → `0x01042C56` → `SetPetAttack` `0x00A00CDA` → `CSPetDarkSpirit::AttackPet` `0x0072EE81` | Lê `SkillType = pkt[4]`, `Master = (pkt[5]<<8)\|pkt[6]`, `Target = (pkt[7]<<8)\|pkt[8]`; valida debuffs do mestre (`0x3D` Stun, `0xB2`, `0x118`, `0x12`) e dispara animação de ataque. | `DarkSpirit.cpp:617` (`0xA8`, identidade). **100% compatível.** |
+| **S2C `0x3D` (`ReceivePetInfo`)** | `ProtocolCore[0x3D]` `0x01058747` → `0x01042D0A` | `PetType=pkt[3]`, `InvenType=pkt[4]`, `Pos=pkt[5]`, `Level=pkt[6]`, `Exp=*(DWORD*)(pkt+8)`, `Dur=pkt[0x0C]` (16 bytes). | `DarkSpirit.cpp:2059` (`0xC4`) → `S2C_H_C4_TO_3D` (`ProtocolTranslate.cpp:1096`). **100% compatível.** |
+| **C2S `0xBD` (`SendPetCommand`)** | `0x00A00A41` (`0x00A00B53` alvo `0x99`, `0x00A00BF9` modos `0x96..0x98`), chamada única em `0x00E2935F` (`0x00E28EA2`) | Barra de skills (`0x00CB1B1A..0x00CB1C67`) exibe ícones `0x96..0x99` (`150..153`) quando `Hero->m_pPet != NULL`; ao usar, envia `C1 07 BD [PetType=0] [skill-0x96] [TargetH] [TargetL]`. | `C2S_H_BD_TO_72` (`ProtocolTranslate.cpp:813`) → `CGRequestPetItemCommand` (`protocol.cpp:17736`). **100% compatível.** |
+| **C2S `0xBD` legado (`Command = 0x78`)** | `CSPetDarkSpirit::MovePet` (`0x0072F56C`: `0x0072F851`, `0x0072F999`, `0x0072FA95`) e `CSPetDivineSpirit::MovePet` (`0x0073304C`: `0x0073337B`, `0x007334C3`, `0x007335BF`) | Envia `C1 07 BD 00 78 FF FF` (`0x78 = 120`, `AT_PET_COMMAND_DEFAULT` legado) quando `[0x020CD780+8]==0` (flag de reset de duelo, resetada em `0x00FFABAC`) ou quando mestre/alvo tem buff `0x12` (Transparência/Cloak) durante animação `2/4/5`. | `CGRequestPetItemCommand` (`protocol.cpp:17754`) ignora `Command > 3` (`0x78`), o que **protege** o auto-ataque S19+ de ser revertido para `Normal (0)`. |
+| **C2S `0x73` (`SendRequestPetInfo`)** | `0x01004F13`, `0x0149ADD6`, `0x0149AEF3` | Solicita nível/EXP/durabilidade do pet. | `C2S_H_73_TO_82` (`ProtocolTranslate.cpp:776`) → `CGRequestPetItemInfo`. **100% compatível.** |
+| **MU Helper (`CAIController`)** | Vtable `0x01D53E18`, ctor `0x0068E3D0`; UI Scaleform `CGFxMacroMain` em `0x008FD3BC..0x008FD592` (`DarkSpirit`, `DSAutoAtt`, `DSNoneAtt`, `DSWithAtt`, Lang `3533..3535`) | `CAIController` envia apenas `0xBF`, `0xAE`, `0x4E`, `0x83` e `0x9F` — **zero** envios de `C2S 0xBD` e **zero** lógica de auto-ataque do pet no cliente. Todo o loop de ataque automático é 100% server-side (`CDarkSpirit::Run`). | Confirmado: o ataque automático S19+ depende exclusivamente do `GameServer` (`DarkSpirit.cpp` + `user.cpp`). |
