@@ -4273,7 +4273,7 @@ void CDataServerProtocol::ReqInGameShopItemBuy(int aIndex, ISHOP_ITEM_BUY * aRec
 		return;
 	}
 
-	this->m_ItemShopDB.ExecQuery("EXEC WZ_IBS_AddItem '%s', %d, %d, %d, %d, \"%s\"", SQL_ESCAPE(aRecv->AccountID), aRecv->ID1, aRecv->ID2, aRecv->ID3, 1, SQL_ESCAPE_DQ(aRecv->szExtra));
+	this->m_ItemShopDB.ExecQuery("EXEC WZ_IBS_AddItem '%s', %d, %d, %d, %d, '%s'", SQL_ESCAPE(aRecv->AccountID), aRecv->ID1, aRecv->ID2, aRecv->ID3, 1, SQL_ESCAPE(aRecv->szExtra));
 	this->m_ItemShopDB.Fetch();
 
 	if ( this->m_ItemShopDB.GetAsInteger("Result") != 1 )
@@ -4288,9 +4288,11 @@ void CDataServerProtocol::ReqInGameShopItemBuy(int aIndex, ISHOP_ITEM_BUY * aRec
 
 	Coin -= aRecv->Price;
 	this->m_ItemShopDB.ExecQuery("UPDATE T_InGameShop_Point SET %s = %d WHERE AccountID = '%s'", DSGetCoinColumn(aRecv->CoinType), Coin, SQL_ESCAPE(aRecv->AccountID));
+	this->m_ItemShopDB.Close();
 
 	this->m_ItemShopLogDB.ExecQuery("INSERT INTO T_InGameShop_Log (AccountID, ID1, ID2, ID3, Price, CoinType, BuyDate, BuyType) VALUES ('%s', %d, %d, %d, %d, %d, GETDATE(), '%s')",
 		SQL_ESCAPE(aRecv->AccountID), aRecv->ID1, aRecv->ID2, aRecv->ID3, aRecv->Price, aRecv->CoinType, "Single Item Buy");
+	this->m_ItemShopLogDB.Close();
 
 	pResult.ID1 = aRecv->ID1;
 	pResult.ID2 = aRecv->ID2;
@@ -4345,8 +4347,8 @@ void CDataServerProtocol::ReqInGameShopItemGift(int aIndex, ISHOP_ITEM_GIFT * aR
 
 	Coin -= aRecv->Price;
 
-	this->m_ItemShopDB.ExecQuery("EXEC WZ_IBS_AddGift '%s', %d, %d, %d, %d, '%s', '%s', \"%s\"", SQL_ESCAPE(aRecv->TargetName), aRecv->ID1, aRecv->ID2, aRecv->ID3, 2,
-		SQL_ESCAPE(aRecv->Name), SQL_ESCAPE(aRecv->Message), SQL_ESCAPE_DQ(aRecv->szExtra));
+	this->m_ItemShopDB.ExecQuery("EXEC WZ_IBS_AddGift '%s', %d, %d, %d, %d, '%s', '%s', '%s'", SQL_ESCAPE(aRecv->TargetName), aRecv->ID1, aRecv->ID2, aRecv->ID3, 2,
+		SQL_ESCAPE(aRecv->Name), SQL_ESCAPE(aRecv->Message), SQL_ESCAPE(aRecv->szExtra));
 	this->m_ItemShopDB.Fetch();
 
 	pResult.Result = (BYTE)this->m_ItemShopDB.GetAsInteger("Result");
@@ -4420,7 +4422,7 @@ void CDataServerProtocol::ReqInGameShopPackageBuy(int aIndex, LPBYTE aRecv)
 
 	for ( int i = 0; i < lpMsg->Count; i++ )
 	{
-		this->m_ItemShopDB.ExecQuery("EXEC WZ_IBS_AddItem '%s', %d, %d, %d, %d, \"%s\"", SQL_ESCAPE(lpMsg->AccountID), lpItem[i].ID1, lpItem[i].ID2, lpItem[i].ID3, 1, SQL_ESCAPE_DQ(lpItem[i].szExtra));
+		this->m_ItemShopDB.ExecQuery("EXEC WZ_IBS_AddItem '%s', %d, %d, %d, %d, '%s'", SQL_ESCAPE(lpMsg->AccountID), lpItem[i].ID1, lpItem[i].ID2, lpItem[i].ID3, 1, SQL_ESCAPE(lpItem[i].szExtra));
 		this->m_ItemShopDB.Fetch();
 		this->m_ItemShopDB.Close();
 
@@ -4490,8 +4492,8 @@ void CDataServerProtocol::ReqInGameShopPackageGift(int aIndex, LPBYTE aRecv)
 
 	for ( int i = 0; i < lpMsg->Count; i++ )
 	{
-		this->m_ItemShopDB.ExecQuery("EXEC WZ_IBS_AddGift '%s', %d, %d, %d, %d, '%s', '%s', \"%s\"", SQL_ESCAPE(lpMsg->TargetName), lpItem[i].ID1, lpItem[i].ID2, lpItem[i].ID3, 2,
-			SQL_ESCAPE(lpMsg->Name), SQL_ESCAPE(lpMsg->Message), SQL_ESCAPE_DQ(lpItem[i].szExtra));
+		this->m_ItemShopDB.ExecQuery("EXEC WZ_IBS_AddGift '%s', %d, %d, %d, %d, '%s', '%s', '%s'", SQL_ESCAPE(lpMsg->TargetName), lpItem[i].ID1, lpItem[i].ID2, lpItem[i].ID3, 2,
+			SQL_ESCAPE(lpMsg->Name), SQL_ESCAPE(lpMsg->Message), SQL_ESCAPE(lpItem[i].szExtra));
 		this->m_ItemShopDB.Fetch();
 		this->m_ItemShopDB.Close();
 

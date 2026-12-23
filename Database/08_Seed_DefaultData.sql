@@ -48,7 +48,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.IGC_MonsterSoul_Config WHERE Id = 1)
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.IGC_BlessingBox_Regen WHERE Id = 1)
-    INSERT INTO dbo.IGC_BlessingBox_Regen (Id, RegenTime) VALUES (1, 0);
+    INSERT INTO dbo.IGC_BlessingBox_Regen (Id, RegenMonster) VALUES (1, 0);
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.LoveHeartCount WHERE Number = 0)
@@ -164,7 +164,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.IGC_MonsterSoul_Config WHERE Id = 1)
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.IGC_BlessingBox_Regen WHERE Id = 1)
-    INSERT INTO dbo.IGC_BlessingBox_Regen (Id, RegenTime) VALUES (1, 0);
+    INSERT INTO dbo.IGC_BlessingBox_Regen (Id, RegenMonster) VALUES (1, 0);
 GO
 
 DECLARE @EmptyInv   VARBINARY(MAX) = 0xFF;

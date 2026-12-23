@@ -52,16 +52,26 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_AccountUserAdd', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_AccountUserAdd];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_AccountUserAdd]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL
+    @AccountID     VARCHAR(128) = NULL,
+    @Name          VARCHAR(128) = NULL,
+    @ServerCode    INT = 0,
+    @RegisterState INT = 0,
+    @RegisterMonth INT = 0,
+    @RegisterDay   INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [Result], CAST(0 AS INT) AS [Left_Second];
+    IF EXISTS (SELECT 1 FROM dbo.IGC_BattleCore_UserMap WHERE ServerCode = @ServerCode AND AccountID = @AccountID AND RealName = @Name)
+        UPDATE dbo.IGC_BattleCore_UserMap
+        SET RegisterState = ISNULL(@RegisterState, 0),
+            RegisterMonth = ISNULL(@RegisterMonth, 0),
+            RegisterDay   = ISNULL(@RegisterDay, 0),
+            RegDate       = GETDATE()
+        WHERE ServerCode = @ServerCode AND AccountID = @AccountID AND RealName = @Name;
+    ELSE
+        INSERT INTO dbo.IGC_BattleCore_UserMap (ServerCode, AccountID, RealName, BCName, RegisterState, RegisterMonth, RegisterDay, RegDate)
+        VALUES (@ServerCode, LEFT(ISNULL(@AccountID, ''), 10), LEFT(ISNULL(@Name, ''), 10), LEFT(ISNULL(@Name, ''), 10), ISNULL(@RegisterState, 0), ISNULL(@RegisterMonth, 0), ISNULL(@RegisterDay, 0), GETDATE());
+    SELECT CAST(1 AS INT) AS Result, CAST(0 AS INT) AS Left_Second;
 END
 GO
 
@@ -69,13 +79,20 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_AccountUserDataCopy', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_AccountUserDataCopy];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_AccountUserDataCopy]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL
+    @AccountID  VARCHAR(128) = NULL,
+    @Name       VARCHAR(128) = NULL,
+    @ServerCode INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_BattleCore_UserMap WHERE ServerCode = @ServerCode AND AccountID = @AccountID AND RealName = @Name)
+    BEGIN
+        UPDATE dbo.IGC_BattleCore_UserMap SET RegDate = GETDATE()
+        WHERE ServerCode = @ServerCode AND AccountID = @AccountID AND RealName = @Name;
+        SELECT CAST(1 AS INT) AS Result;
+    END
+    ELSE
+        SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -83,13 +100,20 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_AccountUserDataCopy_Promotion', N'P') IS NOT N
     DROP PROCEDURE dbo.[IGC_BattleCore_AccountUserDataCopy_Promotion];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_AccountUserDataCopy_Promotion]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL
+    @AccountID  VARCHAR(128) = NULL,
+    @Name       VARCHAR(128) = NULL,
+    @ServerCode INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_BattleCore_UserMap WHERE ServerCode = @ServerCode AND AccountID = @AccountID AND RealName = @Name)
+    BEGIN
+        UPDATE dbo.IGC_BattleCore_UserMap SET RegDate = GETDATE()
+        WHERE ServerCode = @ServerCode AND AccountID = @AccountID AND RealName = @Name;
+        SELECT CAST(1 AS INT) AS Result;
+    END
+    ELSE
+        SELECT CAST(0 AS INT) AS Result;
 END
 GO
 
@@ -97,14 +121,17 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_AccountUserInfoSelect', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_AccountUserInfoSelect];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_AccountUserInfoSelect]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL
+    @AccountID         VARCHAR(128) = NULL,
+    @Name              VARCHAR(128) = NULL,
+    @ServerCode        INT = 0,
+    @IsUnityBattleCore INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [RegisterState], CAST(0 AS INT) AS [RegisterMonth], CAST(0 AS INT) AS [RegisterDay];
+    SELECT RegisterState, RegisterMonth, RegisterDay
+    FROM dbo.IGC_BattleCore_UserMap
+    WHERE AccountID = @AccountID AND (RealName = @Name OR BCName = @Name)
+      AND (ISNULL(@IsUnityBattleCore, 0) = 1 OR ServerCode = @ServerCode);
 END
 GO
 
@@ -112,14 +139,52 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_All_GetAndUpdate_RewardInfo', N'P') IS NOT NUL
     DROP PROCEDURE dbo.[IGC_BattleCore_All_GetAndUpdate_RewardInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_All_GetAndUpdate_RewardInfo]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL
+    @BattleKind   INT = 0,
+    @Name         VARCHAR(128) = NULL,
+    @ServerCode   INT = 0,
+    @ContentsType INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [Result], CAST(0 AS INT) AS [ContentsType], CAST(0 AS INT) AS [CCF_Reward_PreLeague], CAST(0 AS INT) AS [CCF_Reward_SemiLeague], CAST(0 AS INT) AS [CCF_Reward_FinalLeague], CAST(0 AS INT) AS [CCF_Reward_LastWinner], CAST(0 AS INT) AS [DSF_Reward_PreLeague], CAST(0 AS INT) AS [DSF_Reward_SemiLeague], CAST(0 AS INT) AS [DSF_Reward_FinalLeague], CAST(0 AS INT) AS [DSF_Reward_LastWinner], CAST(0 AS INT) AS [CC_Reward_General], CAST(0 AS INT) AS [CC_Reward_LastWinner];
+    DECLARE @HasReward INT = CASE WHEN EXISTS (
+        SELECT 1 FROM dbo.IGC_BattleCore_Reward
+        WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0
+          AND (ISNULL(@ContentsType, 0) = 0 OR ContentsType = @ContentsType)
+    ) THEN 1 ELSE 0 END;
+
+    SELECT
+        @HasReward AS [Result],
+        ISNULL(@ContentsType, 0) AS [ContentsType],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 1 AND SubContentsType = 1), 0) AS [CCF_Reward_PreLeague],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 1 AND SubContentsType = 2), 0) AS [CCF_Reward_SemiLeague],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 1 AND SubContentsType = 3), 0) AS [CCF_Reward_FinalLeague],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 1 AND SubContentsType = 4), 0) AS [CCF_Reward_LastWinner],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 2 AND SubContentsType = 1), 0) AS [DSF_Reward_PreLeague],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 2 AND SubContentsType = 2), 0) AS [DSF_Reward_SemiLeague],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 2 AND SubContentsType = 3), 0) AS [DSF_Reward_FinalLeague],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 2 AND SubContentsType = 4), 0) AS [DSF_Reward_LastWinner],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 3 AND SubContentsType = 1), 0) AS [CC_Reward_General],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 3 AND SubContentsType = 2), 0) AS [CC_Reward_LastWinner],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 1), 0) AS [DSN_Reward_Type_1],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 2), 0) AS [DSN_Reward_Type_2],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 3), 0) AS [DSN_Reward_Type_3],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 4), 0) AS [DSN_Reward_Type_4],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 5), 0) AS [DSN_Reward_Type_5],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 6), 0) AS [DSN_Reward_Type_6],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 7), 0) AS [DSN_Reward_Type_7],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 8), 0) AS [DSN_Reward_Type_8],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 9), 0) AS [DSN_Reward_Type_9],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 10), 0) AS [DSN_Reward_Type_10],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 11), 0) AS [DSN_Reward_Type_11],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 12), 0) AS [DSN_Reward_Type_12],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 13), 0) AS [DSN_Reward_Type_13],
+        ISNULL((SELECT SUM(ItemCount) FROM dbo.IGC_BattleCore_Reward WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0 AND ContentsType = 4 AND SubContentsType = 14), 0) AS [DSN_Reward_Type_14];
+
+    IF @HasReward = 1
+        UPDATE dbo.IGC_BattleCore_Reward
+        SET TakeState = 1
+        WHERE Name = @Name AND ServerCode = @ServerCode AND TakeState = 0
+          AND (ISNULL(@ContentsType, 0) = 0 OR ContentsType = @ContentsType);
 END
 GO
 
@@ -127,13 +192,15 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_CancelToJoin', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_CancelToJoin];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_CancelToJoin]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL
+    @AccountID  VARCHAR(128) = NULL,
+    @Name       VARCHAR(128) = NULL,
+    @ServerCode INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DELETE FROM dbo.IGC_BattleCore_UserMap
+    WHERE ServerCode = @ServerCode AND AccountID = @AccountID AND RealName = @Name;
+    SELECT CAST(1 AS INT) AS Result;
 END
 GO
 
@@ -141,13 +208,17 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_DeleteCharacter', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_DeleteCharacter];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_DeleteCharacter]
-    @p1 VARCHAR(128) = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 INT = NULL
+    @AccountID  VARCHAR(128) = NULL,
+    @Name       VARCHAR(128) = NULL,
+    @ServerCode INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DELETE FROM dbo.IGC_BattleCore_UserMap
+    WHERE ServerCode = @ServerCode AND AccountID = @AccountID AND RealName = @Name;
+    DELETE FROM dbo.IGC_BattleCore_Reward
+    WHERE ServerCode = @ServerCode AND AccountID = @AccountID AND Name = @Name;
+    SELECT CAST(1 AS INT) AS Result;
 END
 GO
 
@@ -167,11 +238,18 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_JewelOfHarmonyCopy', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_JewelOfHarmonyCopy];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_JewelOfHarmonyCopy]
-    @p1 BIGINT = NULL,
-    @p2 INT = NULL
+    @Serial     BIGINT = 0,
+    @ServerCode INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_HarmonyItemData WHERE Serial = @Serial)
+    BEGIN
+        DECLARE @O1 INT=0, @O1V INT=0, @O2 INT=0, @O2V INT=0, @O3 INT=0, @O3V INT=0;
+        SELECT @O1=Opt1, @O1V=Opt1value, @O2=Opt2, @O2V=Opt2value, @O3=Opt3, @O3V=Opt3value
+        FROM dbo.IGC_HarmonyItemData WHERE Serial = @Serial;
+        EXEC dbo.IGC_BattleCore_JewelOfHarmonySave @O1, @O1V, @O2, @O2V, @O3, @O3V, @Serial, @ServerCode;
+    END
     RETURN 0;
 END
 GO
@@ -180,11 +258,12 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_JewelOfHarmonyDelete', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_JewelOfHarmonyDelete];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_JewelOfHarmonyDelete]
-    @p1 BIGINT = NULL,
-    @p2 INT = NULL
+    @Serial     BIGINT = 0,
+    @ServerCode INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    DELETE FROM dbo.IGC_BattleCore_JewelOfHarmony WHERE ServerCode = @ServerCode AND Serial = @Serial;
     RETURN 0;
 END
 GO
@@ -193,12 +272,14 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_JewelOfHarmonyLoad', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_JewelOfHarmonyLoad];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_JewelOfHarmonyLoad]
-    @p1 BIGINT = NULL,
-    @p2 INT = NULL
+    @Serial     BIGINT = 0,
+    @ServerCode INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    SELECT Opt1, Opt1value, Opt2, Opt2value, Opt3, Opt3value
+    FROM dbo.IGC_BattleCore_JewelOfHarmony
+    WHERE ServerCode = @ServerCode AND Serial = @Serial;
 END
 GO
 
@@ -206,17 +287,23 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_JewelOfHarmonySave', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_JewelOfHarmonySave];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_JewelOfHarmonySave]
-    @p1 INT = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 BIGINT = NULL,
-    @p8 INT = NULL
+    @Opt1       INT = 0, @Opt1Value INT = 0,
+    @Opt2       INT = 0, @Opt2Value INT = 0,
+    @Opt3       INT = 0, @Opt3Value INT = 0,
+    @Serial     BIGINT = 0,
+    @ServerCode INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_BattleCore_JewelOfHarmony WHERE ServerCode = @ServerCode AND Serial = @Serial)
+        UPDATE dbo.IGC_BattleCore_JewelOfHarmony
+        SET Opt1 = ISNULL(@Opt1, 0), Opt1value = ISNULL(@Opt1Value, 0),
+            Opt2 = ISNULL(@Opt2, 0), Opt2value = ISNULL(@Opt2Value, 0),
+            Opt3 = ISNULL(@Opt3, 0), Opt3value = ISNULL(@Opt3Value, 0)
+        WHERE ServerCode = @ServerCode AND Serial = @Serial;
+    ELSE
+        INSERT INTO dbo.IGC_BattleCore_JewelOfHarmony (ServerCode, Serial, Opt1, Opt1value, Opt2, Opt2value, Opt3, Opt3value)
+        VALUES (@ServerCode, @Serial, ISNULL(@Opt1, 0), ISNULL(@Opt1Value, 0), ISNULL(@Opt2, 0), ISNULL(@Opt2Value, 0), ISNULL(@Opt3, 0), ISNULL(@Opt3Value, 0));
     RETURN 0;
 END
 GO
@@ -225,11 +312,17 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_PetInfoCopy', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_PetInfoCopy];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_PetInfoCopy]
-    @p1 BIGINT = NULL,
-    @p2 INT = NULL
+    @ItemSerial BIGINT = 0,
+    @ServerCode INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.T_PetItem_Info WHERE ItemSerial = @ItemSerial)
+    BEGIN
+        DECLARE @Lvl INT = 1, @Exp BIGINT = 0;
+        SELECT @Lvl = Pet_Level, @Exp = Pet_Exp FROM dbo.T_PetItem_Info WHERE ItemSerial = @ItemSerial;
+        EXEC dbo.IGC_BattleCore_PetInfoSave @Lvl, @Exp, @ItemSerial, @ServerCode;
+    END
     RETURN 0;
 END
 GO
@@ -238,12 +331,14 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_PetInfoLoad', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_PetInfoLoad];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_PetInfoLoad]
-    @p1 BIGINT = NULL,
-    @p2 INT = NULL
+    @ItemSerial BIGINT = 0,
+    @ServerCode INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [Pet_Level], CAST(0 AS BIGINT) AS [Pet_Exp];
+    SELECT Pet_Level, Pet_Exp
+    FROM dbo.IGC_BattleCore_PetInfo
+    WHERE ServerCode = @ServerCode AND ItemSerial = @ItemSerial;
 END
 GO
 
@@ -251,13 +346,17 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_PetInfoSave', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_PetInfoSave];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_PetInfoSave]
-    @p1 INT = NULL,
-    @p2 BIGINT = NULL,
-    @p3 BIGINT = NULL,
-    @p4 INT = NULL
+    @Level      INT = 1,
+    @Exp        BIGINT = 0,
+    @ItemSerial BIGINT = 0,
+    @ServerCode INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_BattleCore_PetInfo WHERE ServerCode = @ServerCode AND ItemSerial = @ItemSerial)
+        UPDATE dbo.IGC_BattleCore_PetInfo SET Pet_Level = ISNULL(@Level, 1), Pet_Exp = ISNULL(@Exp, 0) WHERE ServerCode = @ServerCode AND ItemSerial = @ItemSerial;
+    ELSE
+        INSERT INTO dbo.IGC_BattleCore_PetInfo (ServerCode, ItemSerial, Pet_Level, Pet_Exp) VALUES (@ServerCode, @ItemSerial, ISNULL(@Level, 1), ISNULL(@Exp, 0));
     RETURN 0;
 END
 GO
@@ -266,19 +365,21 @@ IF OBJECT_ID(N'dbo.IGC_BattleCore_Set_RewardInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_BattleCore_Set_RewardInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_BattleCore_Set_RewardInfo]
-    @p1 INT = NULL,
-    @p2 VARCHAR(128) = NULL,
-    @p3 VARCHAR(128) = NULL,
-    @p4 INT = NULL,
-    @p5 INT = NULL,
-    @p6 INT = NULL,
-    @p7 INT = NULL,
-    @p8 INT = NULL,
-    @p9 INT = NULL
+    @ServerKind      INT = 0,
+    @AccountID       VARCHAR(128) = NULL,
+    @Name            VARCHAR(128) = NULL,
+    @ServerCode      INT = 0,
+    @ContentsType    INT = 0,
+    @SubContentsType INT = 0,
+    @ItemCode        INT = 0,
+    @ItemCount       INT = 0,
+    @TakeState       INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS [Result];
+    INSERT INTO dbo.IGC_BattleCore_Reward (ServerKind, AccountID, Name, ServerCode, ContentsType, SubContentsType, ItemCode, ItemCount, TakeState, CreatedAt)
+    VALUES (ISNULL(@ServerKind, 0), LEFT(ISNULL(@AccountID, ''), 10), LEFT(ISNULL(@Name, ''), 10), ISNULL(@ServerCode, 0), ISNULL(@ContentsType, 0), ISNULL(@SubContentsType, 0), ISNULL(@ItemCode, 0), ISNULL(@ItemCount, 0), ISNULL(@TakeState, 0), GETDATE());
+    SELECT CAST(1 AS INT) AS Result;
 END
 GO
 
@@ -1276,7 +1377,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM dbo.Character WHERE Name = @TargetName)
         SELECT CAST(1 AS INT) AS Result;
     ELSE
-        SELECT CAST(0 AS INT) AS Result;
+        SELECT CAST(3 AS INT) AS Result;
 END
 GO
 
@@ -1495,11 +1596,12 @@ IF OBJECT_ID(N'dbo.IGC_MineSystem_Delete_UPTUserInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MineSystem_Delete_UPTUserInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_MineSystem_Delete_UPTUserInfo]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    DELETE FROM dbo.IGC_MineSystem WHERE Name = @Name;
+    SELECT CAST(1 AS INT) AS Result;
 END
 GO
 
@@ -1507,13 +1609,17 @@ IF OBJECT_ID(N'dbo.IGC_MineSystem_Insert_UPTUserInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MineSystem_Insert_UPTUserInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_MineSystem_Insert_UPTUserInfo]
-    @p1 VARCHAR(128) = NULL,
-    @p2 INT = NULL,
-    @p3 INT = NULL
+    @Name         VARCHAR(128) = NULL,
+    @TwinkleType  INT = 0,
+    @CurrentStage INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
-    RETURN 0;
+    IF EXISTS (SELECT 1 FROM dbo.IGC_MineSystem WHERE Name = @Name)
+        UPDATE dbo.IGC_MineSystem SET TwinkleType = ISNULL(@TwinkleType, 0), CurrentStage = ISNULL(@CurrentStage, 0) WHERE Name = @Name;
+    ELSE
+        INSERT INTO dbo.IGC_MineSystem (Name, TwinkleType, CurrentStage) VALUES (@Name, ISNULL(@TwinkleType, 0), ISNULL(@CurrentStage, 0));
+    SELECT CAST(1 AS INT) AS Result;
 END
 GO
 
@@ -1521,11 +1627,13 @@ IF OBJECT_ID(N'dbo.IGC_MineSystem_Select_UPTUserInfo', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[IGC_MineSystem_Select_UPTUserInfo];
 GO
 CREATE PROCEDURE dbo.[IGC_MineSystem_Select_UPTUserInfo]
-    @p1 VARCHAR(128) = NULL
+    @Name VARCHAR(128) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST('' AS VARCHAR(64)) AS [CharacterName], CAST(0 AS INT) AS [TwinkleType], CAST(0 AS INT) AS [CurrentStage] WHERE 1 = 0;
+    SELECT Name AS CharacterName, TwinkleType, CurrentStage
+    FROM dbo.IGC_MineSystem
+    WHERE Name = @Name;
 END
 GO
 
@@ -2039,10 +2147,26 @@ CREATE PROCEDURE dbo.WZ_CS_GetOwnerGuildMaster
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT CAST(0 AS INT) AS QueryResult, d.OWNER_GUILD AS OwnerGuild, ISNULL(g.G_Master, '') AS OwnerGuildMaster
-    FROM dbo.MuCastle_DATA d
-    LEFT JOIN dbo.Guild g ON g.G_Name = d.OWNER_GUILD
-    WHERE d.MAP_SVR_GROUP = @MapSvrGroup;
+    IF EXISTS (
+        SELECT 1
+        FROM dbo.MuCastle_DATA d
+        INNER JOIN dbo.Guild g ON g.G_Name = d.OWNER_GUILD
+        WHERE d.MAP_SVR_GROUP = @MapSvrGroup AND d.CASTLE_OCCUPY = 1
+    )
+    BEGIN
+        SELECT CAST(1 AS INT) AS QueryResult,
+               d.OWNER_GUILD AS OwnerGuild,
+               g.G_Master AS OwnerGuildMaster
+        FROM dbo.MuCastle_DATA d
+        INNER JOIN dbo.Guild g ON g.G_Name = d.OWNER_GUILD
+        WHERE d.MAP_SVR_GROUP = @MapSvrGroup;
+    END
+    ELSE
+    BEGIN
+        SELECT CAST(0 AS INT) AS QueryResult,
+               CAST('' AS VARCHAR(8)) AS OwnerGuild,
+               CAST('' AS VARCHAR(10)) AS OwnerGuildMaster;
+    END
 END
 GO
 
@@ -2568,12 +2692,12 @@ CREATE PROCEDURE dbo.WZ_IBS_AddGift
     @AuthCode  INT,
     @GiftFrom  VARCHAR(10),
     @Message   VARCHAR(200),
-    @ItemName  VARCHAR(64)
+    @ItemName  VARCHAR(128) = ''
 AS
 BEGIN
     SET NOCOUNT ON;
-    INSERT INTO dbo.T_InGameShop_Items (AuthCode, AccountID, UniqueID1, UniqueID2, UniqueID3, GiftFlag, GiftFrom, GiftMessage, StorageType, UsedItem)
-    VALUES (@AuthCode, @AccountID, @UniqueID1, @UniqueID2, @UniqueID3, 1, @GiftFrom, @Message, 'G', 0);
+    INSERT INTO dbo.T_InGameShop_Items (AuthCode, AccountID, UniqueID1, UniqueID2, UniqueID3, GiftFlag, GiftFrom, GiftMessage, StorageType, UsedItem, ItemName)
+    VALUES (@AuthCode, @AccountID, @UniqueID1, @UniqueID2, @UniqueID3, 1, @GiftFrom, @Message, 'G', 0, ISNULL(@ItemName, ''));
     SELECT CAST(1 AS INT) AS Result;
 END
 GO
@@ -2587,12 +2711,12 @@ CREATE PROCEDURE dbo.WZ_IBS_AddItem
     @UniqueID2 INT,
     @UniqueID3 INT,
     @AuthCode  INT,
-    @ItemName  VARCHAR(64)
+    @ItemName  VARCHAR(128) = ''
 AS
 BEGIN
     SET NOCOUNT ON;
-    INSERT INTO dbo.T_InGameShop_Items (AuthCode, AccountID, UniqueID1, UniqueID2, UniqueID3, GiftFlag, StorageType, UsedItem)
-    VALUES (@AuthCode, @AccountID, @UniqueID1, @UniqueID2, @UniqueID3, 0, 'S', 0);
+    INSERT INTO dbo.T_InGameShop_Items (AuthCode, AccountID, UniqueID1, UniqueID2, UniqueID3, GiftFlag, StorageType, UsedItem, ItemName)
+    VALUES (@AuthCode, @AccountID, @UniqueID1, @UniqueID2, @UniqueID3, 0, 'S', 0, ISNULL(@ItemName, ''));
     SELECT CAST(1 AS INT) AS Result;
 END
 GO
@@ -2675,9 +2799,9 @@ IF OBJECT_ID(N'dbo.WZ_IBS_GetItemsListSearch', N'P') IS NOT NULL
     DROP PROCEDURE dbo.[WZ_IBS_GetItemsListSearch];
 GO
 CREATE PROCEDURE dbo.WZ_IBS_GetItemsListSearch
-    @AccountID VARCHAR(10),
-    @Page      INT,
-    @Type      VARCHAR(10)
+    @AccountID     VARCHAR(10),
+    @InventoryType INT = 0,
+    @Search        VARCHAR(128) = ''
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2686,7 +2810,10 @@ BEGIN
            ISNULL(GiftFrom, '') AS GiftName,
            ISNULL(GiftMessage, '') AS [Message]
     FROM dbo.T_InGameShop_Items
-    WHERE AccountID = @AccountID AND UsedItem = 0
+    WHERE AccountID = @AccountID
+      AND UsedItem = 0
+      AND (ISNULL(@InventoryType, 0) = 0 OR (@InventoryType = 1 AND StorageType = 'S') OR (@InventoryType = 2 AND StorageType = 'G'))
+      AND (ISNULL(@Search, '') = '' OR ItemName LIKE '%' + @Search + '%')
     ORDER BY UniqueCode DESC;
 END
 GO

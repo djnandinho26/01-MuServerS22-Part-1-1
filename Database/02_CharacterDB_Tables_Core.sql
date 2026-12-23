@@ -319,10 +319,70 @@ IF OBJECT_ID(N'dbo.MuItems', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.MuItems
     (
-        serial     BIGINT   NOT NULL,
-        created_at DATETIME NOT NULL CONSTRAINT DF_MuItems_Created DEFAULT (GETDATE()),
+        serial       BIGINT        NOT NULL,
+        realm        INT           NOT NULL CONSTRAINT DF_MuItems_Realm DEFAULT (0),
+        storage      INT           NOT NULL CONSTRAINT DF_MuItems_Storage DEFAULT (0),
+        pos          INT           NOT NULL CONSTRAINT DF_MuItems_Pos DEFAULT (0),
+        character_id INT           NOT NULL CONSTRAINT DF_MuItems_CharId DEFAULT (0),
+        account_id   INT           NOT NULL CONSTRAINT DF_MuItems_AccId DEFAULT (0),
+        itemcode     INT           NOT NULL CONSTRAINT DF_MuItems_ItemCode DEFAULT (0),
+        [level]      INT           NOT NULL CONSTRAINT DF_MuItems_Level DEFAULT (0),
+        dur          INT           NOT NULL CONSTRAINT DF_MuItems_Dur DEFAULT (0),
+        skill        INT           NOT NULL CONSTRAINT DF_MuItems_Skill DEFAULT (0),
+        luck         INT           NOT NULL CONSTRAINT DF_MuItems_Luck DEFAULT (0),
+        lifeopt      INT           NOT NULL CONSTRAINT DF_MuItems_LifeOpt DEFAULT (0),
+        setopt       INT           NOT NULL CONSTRAINT DF_MuItems_SetOpt DEFAULT (0),
+        excopt       INT           NOT NULL CONSTRAINT DF_MuItems_ExcOpt DEFAULT (0),
+        socketbonus  INT           NOT NULL CONSTRAINT DF_MuItems_SockBonus DEFAULT (0),
+        socketopt    VARBINARY(32) NULL,
+        harmonyopt   INT           NOT NULL CONSTRAINT DF_MuItems_HarmOpt DEFAULT (0),
+        opt380       INT           NOT NULL CONSTRAINT DF_MuItems_Opt380 DEFAULT (0),
+        periodopt    INT           NOT NULL CONSTRAINT DF_MuItems_PeriodOpt DEFAULT (0),
+        creationdate DATETIME      NOT NULL CONSTRAINT DF_MuItems_CreationDate DEFAULT (GETDATE()),
+        created_at   DATETIME      NOT NULL CONSTRAINT DF_MuItems_Created DEFAULT (GETDATE()),
         CONSTRAINT PK_MuItems PRIMARY KEY (serial)
     );
+END
+ELSE
+BEGIN
+    IF COL_LENGTH(N'dbo.MuItems', N'realm') IS NULL
+        ALTER TABLE dbo.MuItems ADD realm INT NOT NULL CONSTRAINT DF_MuItems_Realm DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'storage') IS NULL
+        ALTER TABLE dbo.MuItems ADD storage INT NOT NULL CONSTRAINT DF_MuItems_Storage DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'pos') IS NULL
+        ALTER TABLE dbo.MuItems ADD pos INT NOT NULL CONSTRAINT DF_MuItems_Pos DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'character_id') IS NULL
+        ALTER TABLE dbo.MuItems ADD character_id INT NOT NULL CONSTRAINT DF_MuItems_CharId DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'account_id') IS NULL
+        ALTER TABLE dbo.MuItems ADD account_id INT NOT NULL CONSTRAINT DF_MuItems_AccId DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'itemcode') IS NULL
+        ALTER TABLE dbo.MuItems ADD itemcode INT NOT NULL CONSTRAINT DF_MuItems_ItemCode DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'level') IS NULL
+        ALTER TABLE dbo.MuItems ADD [level] INT NOT NULL CONSTRAINT DF_MuItems_Level DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'dur') IS NULL
+        ALTER TABLE dbo.MuItems ADD dur INT NOT NULL CONSTRAINT DF_MuItems_Dur DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'skill') IS NULL
+        ALTER TABLE dbo.MuItems ADD skill INT NOT NULL CONSTRAINT DF_MuItems_Skill DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'luck') IS NULL
+        ALTER TABLE dbo.MuItems ADD luck INT NOT NULL CONSTRAINT DF_MuItems_Luck DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'lifeopt') IS NULL
+        ALTER TABLE dbo.MuItems ADD lifeopt INT NOT NULL CONSTRAINT DF_MuItems_LifeOpt DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'setopt') IS NULL
+        ALTER TABLE dbo.MuItems ADD setopt INT NOT NULL CONSTRAINT DF_MuItems_SetOpt DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'excopt') IS NULL
+        ALTER TABLE dbo.MuItems ADD excopt INT NOT NULL CONSTRAINT DF_MuItems_ExcOpt DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'socketbonus') IS NULL
+        ALTER TABLE dbo.MuItems ADD socketbonus INT NOT NULL CONSTRAINT DF_MuItems_SockBonus DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'socketopt') IS NULL
+        ALTER TABLE dbo.MuItems ADD socketopt VARBINARY(32) NULL;
+    IF COL_LENGTH(N'dbo.MuItems', N'harmonyopt') IS NULL
+        ALTER TABLE dbo.MuItems ADD harmonyopt INT NOT NULL CONSTRAINT DF_MuItems_HarmOpt DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'opt380') IS NULL
+        ALTER TABLE dbo.MuItems ADD opt380 INT NOT NULL CONSTRAINT DF_MuItems_Opt380 DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'periodopt') IS NULL
+        ALTER TABLE dbo.MuItems ADD periodopt INT NOT NULL CONSTRAINT DF_MuItems_PeriodOpt DEFAULT (0);
+    IF COL_LENGTH(N'dbo.MuItems', N'creationdate') IS NULL
+        ALTER TABLE dbo.MuItems ADD creationdate DATETIME NOT NULL CONSTRAINT DF_MuItems_CreationDate DEFAULT (GETDATE());
 END
 GO
 
@@ -409,11 +469,14 @@ BEGIN
         UsedItem        TINYINT      NOT NULL CONSTRAINT DF_IBSI_Used DEFAULT (0),
         BuyDate         DATETIME     NOT NULL CONSTRAINT DF_IBSI_BuyDate DEFAULT (GETDATE()),
         ExpireDate      DATETIME     NULL,
+        ItemName        VARCHAR(128) NOT NULL CONSTRAINT DF_IBSI_Name DEFAULT (''),
         CONSTRAINT PK_T_InGameShop_Items PRIMARY KEY (UniqueCode)
     );
 
     CREATE INDEX IX_T_InGameShop_Items_Acc ON dbo.T_InGameShop_Items (AccountID, StorageType, UsedItem);
 END
+ELSE IF COL_LENGTH(N'dbo.T_InGameShop_Items', N'ItemName') IS NULL
+    ALTER TABLE dbo.T_InGameShop_Items ADD ItemName VARCHAR(128) NOT NULL CONSTRAINT DF_IBSI_Name DEFAULT ('');
 GO
 
 IF OBJECT_ID(N'dbo.T_InGameShop_Log', N'U') IS NULL
@@ -428,9 +491,12 @@ BEGIN
         CoinType  INT         NOT NULL CONSTRAINT DF_IBSL_Coin DEFAULT (0),
         Price     INT         NOT NULL CONSTRAINT DF_IBSL_Price DEFAULT (0),
         BuyDate   DATETIME    NOT NULL CONSTRAINT DF_IBSL_Date DEFAULT (GETDATE()),
+        BuyType   VARCHAR(64) NOT NULL CONSTRAINT DF_IBSL_BuyType DEFAULT (''),
         CONSTRAINT PK_T_InGameShop_Log PRIMARY KEY (Id)
     );
 END
+ELSE IF COL_LENGTH(N'dbo.T_InGameShop_Log', N'BuyType') IS NULL
+    ALTER TABLE dbo.T_InGameShop_Log ADD BuyType VARCHAR(64) NOT NULL CONSTRAINT DF_IBSL_BuyType DEFAULT ('');
 GO
 
 /* Guild & Union */

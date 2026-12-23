@@ -1162,7 +1162,7 @@ void DSExt_IBSItemListSearch(int aIndex, SDHP_REQ_IBS_ITEMLIST_SEARCH * aRecv)
 	}
 	else
 	{
-		Query.ExecQuery("EXEC WZ_IBS_GetItemsListSearch '%s', %d, \"%s\"", SQL_ESCAPE(aRecv->szAccountID), aRecv->btInventoryType, SQL_ESCAPE_DQ(szSearch));
+		Query.ExecQuery("EXEC WZ_IBS_GetItemsListSearch '%s', %d, '%s'", SQL_ESCAPE(aRecv->szAccountID), aRecv->btInventoryType, SQL_ESCAPE(szSearch));
 
 		lpMsg->iCount = 0;
 
