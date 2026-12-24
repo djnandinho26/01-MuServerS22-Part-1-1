@@ -225,7 +225,8 @@ def build_encrypted_zip(
 
     for idx, (raw_name, payload, dt) in enumerate(entries):
         name = normalize_entry_name(raw_name)
-        name_bytes = name.encode("utf-8")
+        zip_name = name.replace("/", "\\")
+        name_bytes = zip_name.encode("utf-8")
         crc = zlib.crc32(payload) & 0xFFFFFFFF
         comp = zlib.compressobj(compress_level, zlib.DEFLATED, -zlib.MAX_WBITS)
         compressed = comp.compress(payload) + comp.flush()
@@ -416,7 +417,9 @@ class MprArchive:
             if bad is not None:
                 raise RuntimeError(f"Auto-verificacao ZIP falhou em '{bad}'")
             for name, orig, _ in ordered:
-                read_back = check_zf.read(name, pwd=pwd_bytes)
+                zip_name = name.replace("/", "\\")
+                lookup_name = zip_name if zip_name in check_zf.NameToInfo else name
+                read_back = check_zf.read(lookup_name, pwd=pwd_bytes)
                 if read_back != orig:
                     raise RuntimeError(f"Auto-verificacao de bytes falhou em '{name}'")
 

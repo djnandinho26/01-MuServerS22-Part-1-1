@@ -229,3 +229,4 @@ Verificação estática completa do sistema de Dark Spirit / Divine Spirit e ata
 | **`GenerateCheckSum2`** | `0x006B3ECF` | Chamada com `wKey = 0x12DC` (`0x00D972AE..0x00D972B9`); resultado comparado com os últimos `4` bytes do arquivo em `0x00D972C1`. Divergência aborta o carregamento. |
 | **`MPR::Decrypt`** | `0x00CAFFD5` | Decripta o corpo com `buf[i] ^= bBuxCode[i % 3] ^ (0x12DC & 0xFF)` (equivale ao XOR `[0x20, 0x13, 0x77]`), revelando o ZIP interno. |
 | **`MAIN_LANGMPR_PASSWORD`** | `0x00D96EA8` | Operando `imm32` do `push` da senha do `Lang.mpr`, sobrescrito por `IGC.dll` em `MainPatch.cpp:393`. |
+| **`MPR::ReadEntry`** | `0x00D96DF0` | Prefixar `"\\"` (`0x01D8A198`) → `unzLocateFile` (`0x005FF720`) → `unzOpenCurrentFilePassword` (`0x00600370` → `0x005FFA30`) → `unzReadCurrentFile` (`0x00600410`). Todas as entradas ZIP em `.mpr` devem iniciar com barra invertida `\`. |
