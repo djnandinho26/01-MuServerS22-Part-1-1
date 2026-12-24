@@ -15709,6 +15709,12 @@ void GameProtocol::CGUseItemRecv(PMSG_USEITEM* lpMsg, int aIndex)
 				return;
 			}
 
+			if (citem->m_RequireLeaderShip > 0 && g_CharacterStatInfo.GetAddStat(&gObj[aIndex], 4, 1) < citem->m_RequireLeaderShip)
+			{
+				GCReFillSend(aIndex, gObj[aIndex].Life, 0xFD, 1, gObj[aIndex].iShield);
+				return;
+			}
+
 			if (citem->m_Type == ITEMGET(15, 18))	// Scroll of HellBurst
 			{
 				if (g_QuestInfo.GetQuestState(&gObj[aIndex], 2) != 2)

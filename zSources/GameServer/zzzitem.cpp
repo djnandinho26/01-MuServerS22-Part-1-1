@@ -5681,6 +5681,9 @@ BOOL OpenItemScript(char* FileName)
 				p->RequireLevel = item.attribute("ReqLevel").as_int();
 				p->RequireEnergy = item.attribute("ReqEnergy").as_int();
 				p->RequireVitality = item.attribute("ReqVitality").as_int();
+				p->RequireStrength = item.attribute("ReqStrength").as_int();
+				p->RequireDexterity = item.attribute("ReqDexterity").as_int();
+				p->RequireLeadership = item.attribute("ReqCommand").as_int();
 				p->BuyMoney = item.attribute("Money").as_int();
 
 				p->DamageMin = p->Level;
