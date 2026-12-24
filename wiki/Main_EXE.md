@@ -218,3 +218,14 @@ Verificação estática completa do sistema de Dark Spirit / Divine Spirit e ata
 | **C2S `0xBD` legado (`Command = 0x78`)** | `CSPetDarkSpirit::MovePet` (`0x0072F56C`: `0x0072F851`, `0x0072F999`, `0x0072FA95`) e `CSPetDivineSpirit::MovePet` (`0x0073304C`: `0x0073337B`, `0x007334C3`, `0x007335BF`) | Envia `C1 07 BD 00 78 FF FF` (`0x78 = 120`, `AT_PET_COMMAND_DEFAULT` legado) quando `[0x020CD780+8]==0` (flag de reset de duelo, resetada em `0x00FFABAC`) ou quando mestre/alvo tem buff `0x12` (Transparência/Cloak) durante animação `2/4/5`. | `CGRequestPetItemCommand` (`protocol.cpp:17754`) ignora `Command > 3` (`0x78`), o que **protege** o auto-ataque S19+ de ser revertido para `Normal (0)`. |
 | **C2S `0x73` (`SendRequestPetInfo`)** | `0x01004F13`, `0x0149ADD6`, `0x0149AEF3` | Solicita nível/EXP/durabilidade do pet. | `C2S_H_73_TO_82` (`ProtocolTranslate.cpp:776`) → `CGRequestPetItemInfo`. **100% compatível.** |
 | **MU Helper (`CAIController`)** | Vtable `0x01D53E18`, ctor `0x0068E3D0`; UI Scaleform `CGFxMacroMain` em `0x008FD3BC..0x008FD592` (`DarkSpirit`, `DSAutoAtt`, `DSNoneAtt`, `DSWithAtt`, Lang `3533..3535`) | `CAIController` envia apenas `0xBF`, `0xAE`, `0x4E`, `0x83` e `0x9F` — **zero** envios de `C2S 0xBD` e **zero** lógica de auto-ataque do pet no cliente. Todo o loop de ataque automático é 100% server-side (`CDarkSpirit::Run`). | Confirmado: o ataque automático S19+ depende exclusivamente do `GameServer` (`DarkSpirit.cpp` + `user.cpp`). |
+
+---
+
+## Carregamento de Arquivos `.mpr` (`Lang.mpr` / `Muun.mpr`) — `unpacked_main.exe 1.21.28.0`
+
+| Função / Endereço | Endereço (VA) | Detalhes Confirmados |
+| :--- | :--- | :--- |
+| **`MPR::Open`** | `0x00D96D23` → `0x00D9720B` | Lê `fileSize - 4` bytes (corpo) e os últimos `4` bytes (`uint32` LE, trailer de checksum). Se `0x00D9720B` retornar `NULL`, exibe `MessageBoxA(hWnd, "./Data/Lang.mpr", "ERROR", 0)` em `0x00D96D46..0x00D96D5F`. |
+| **`GenerateCheckSum2`** | `0x006B3ECF` | Chamada com `wKey = 0x12DC` (`0x00D972AE..0x00D972B9`); resultado comparado com os últimos `4` bytes do arquivo em `0x00D972C1`. Divergência aborta o carregamento. |
+| **`MPR::Decrypt`** | `0x00CAFFD5` | Decripta o corpo com `buf[i] ^= bBuxCode[i % 3] ^ (0x12DC & 0xFF)` (equivale ao XOR `[0x20, 0x13, 0x77]`), revelando o ZIP interno. |
+| **`MAIN_LANGMPR_PASSWORD`** | `0x00D96EA8` | Operando `imm32` do `push` da senha do `Lang.mpr`, sobrescrito por `IGC.dll` em `MainPatch.cpp:393`. |

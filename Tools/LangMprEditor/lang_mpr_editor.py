@@ -24,6 +24,9 @@ from typing import Dict, List, Optional, Sequence, Tuple
 # Chave XOR externa de 3 bytes dos arquivos .mpr (Lang.mpr / Muun.mpr)
 MPR_XOR_KEY = bytes([0x20, 0x13, 0x77])
 
+# Chave do trailer GenerateCheckSum2 (4 bytes LE no final do .mpr, main.exe 0x006B3ECF)
+MPR_CHECKSUM_KEY = 0x12DC
+
 # Chave XOR de 32 bytes de zSources/ClientDLL/ServerInfo.cpp / Language.cpp (g_btBMDKey)
 BMD_XOR_KEY = bytes([
     0x3E, 0xE2, 0x99, 0x90, 0xB7, 0x2D, 0xD7, 0xB5,
@@ -80,6 +83,25 @@ def xor_mpr(data: bytes) -> bytes:
     for i in range(2, ln, 3):
         out[i] ^= k2
     return bytes(out)
+
+
+def generate_mpr_checksum(data: bytes, key: int = MPR_CHECKSUM_KEY) -> int:
+    """Calcula o trailer de 4 bytes exigido pelo main.exe (GenerateCheckSum2 0x006B3ECF, key=0x12DC)."""
+    dw_key = key & 0xFFFF
+    dw_result = (dw_key << 9) & 0xFFFFFFFF
+    limit = len(data) - 4
+    i = 0
+    while i <= limit:
+        val = struct.unpack_from("<I", data, i)[0]
+        if (((i >> 2) + dw_key) % 2) == 0:
+            dw_result = (dw_result ^ val) & 0xFFFFFFFF
+        else:
+            dw_result = (dw_result + val) & 0xFFFFFFFF
+        if (i % 16) == 0:
+            shift = ((i >> 2) % 8) + 1
+            dw_result = (dw_result ^ (((dw_key + dw_result) & 0xFFFFFFFF) >> shift)) & 0xFFFFFFFF
+        i += 4
+    return dw_result
 
 
 def xor_bmd(data: bytes) -> bytes:
@@ -320,7 +342,11 @@ class MprArchive:
             resolved_pwd = load_lang_mpr_password(find_default_serverinfo(path)) or ""
 
         raw = path.read_bytes()
-        dec = xor_mpr(raw)
+        if len(raw) >= 4 and struct.unpack_from("<I", raw, len(raw) - 4)[0] == generate_mpr_checksum(raw[:-4]):
+            raw_body = raw[:-4]
+        else:
+            raw_body = raw
+        dec = xor_mpr(raw_body)
         zf = zipfile.ZipFile(io.BytesIO(dec), "r")
 
         archive = cls(path=path, password=resolved_pwd)
@@ -394,7 +420,12 @@ class MprArchive:
                 if read_back != orig:
                     raise RuntimeError(f"Auto-verificacao de bytes falhou em '{name}'")
 
-        mpr_bytes = xor_mpr(zip_bytes)
+        mpr_body = xor_mpr(zip_bytes)
+        checksum = generate_mpr_checksum(mpr_body)
+        mpr_bytes = mpr_body + struct.pack("<I", checksum)
+
+        if struct.unpack_from("<I", mpr_bytes, len(mpr_bytes) - 4)[0] != generate_mpr_checksum(mpr_bytes[:-4]):
+            raise RuntimeError("Auto-verificacao do trailer GenerateCheckSum2 (.mpr) falhou.")
 
         if backup and target.exists():
             bak = target.with_suffix(target.suffix + ".bak")
