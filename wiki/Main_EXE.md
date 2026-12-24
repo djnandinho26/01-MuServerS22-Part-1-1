@@ -230,3 +230,16 @@ Verificação estática completa do sistema de Dark Spirit / Divine Spirit e ata
 | **`MPR::Decrypt`** | `0x00CAFFD5` | Decripta o corpo com `buf[i] ^= bBuxCode[i % 3] ^ (0x12DC & 0xFF)` (equivale ao XOR `[0x20, 0x13, 0x77]`), revelando o ZIP interno. |
 | **`MAIN_LANGMPR_PASSWORD`** | `0x00D96EA8` | Operando `imm32` do `push` da senha do `Lang.mpr`, sobrescrito por `IGC.dll` em `MainPatch.cpp:393`. |
 | **`MPR::ReadEntry`** | `0x00D96DF0` | Prefixar `"\\"` (`0x01D8A198`) → `unzLocateFile` (`0x005FF720`) → `unzOpenCurrentFilePassword` (`0x00600370` → `0x005FFA30`) → `unzReadCurrentFile` (`0x00600410`). Todas as entradas ZIP em `.mpr` devem iniciar com barra invertida `\`. |
+
+---
+
+## Chat / Whisper Estendido (`ChatExt`) — `unpacked_main.exe 1.21.28.0`
+
+| Função / Hook | Endereço (VA) | Detalhes Confirmados |
+| :--- | :--- | :--- |
+| **`SendChat`** | `0x008372FD` | Constrói `PMSG_CHATDATA` (`0x008371FB`, `C1` head `0x86`) em `[ebp-0xA4]` e envia via `0x008376C6`. |
+| **`ChatSendHook1`** | `0x0083765D` → ret `0x008376AF` | Empilha `lpszText` (`[ebp+8]`) e depois `lpPacket` (`[ebp-0xA4]`) antes de `CALL SendExtendedChat` (`__cdecl`). |
+| **`ChatSendHook2` (Whisper)** | `0x009CA291` → ret `0x009CA2D4` | Head `0x52`; empilha `lpszText` (`[ebp+0x0C]`) e depois `lpPacket` (`[ebp-0x74]`) antes de `CALL SendExtendedChat` (`__cdecl`). |
+| **`ChatRecvLenHook`** | `0x009C831F` → ret `0x009C832D` | Substitui o cálculo do comprimento de chat recebido (até `121` bytes via `GetChatTextLength`). |
+| **`ChatRecvCopyHook`** | `0x009C86F4` → ret `0x009C86FE` | Copia o texto estendido recebido (`CopyChatText`, buffer `122` bytes). |
+| **`SendExtendedChat` (`IGC.dll`)** | `zSources/ClientDLL/ChatExt.cpp:49` | Assinatura obrigatória **`__cdecl (const BYTE* lpPacket, const char* lpszText)`** (argumentos empilhados da direita para a esquerda). Ordem invertida corrompia `btBuf[2]` com `lpszText[2]` (ex.: `"/zen"` enviava `HEAD:65` `'e'`, causando desconexão). |

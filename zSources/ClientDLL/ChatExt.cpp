@@ -46,7 +46,7 @@ static const char* __cdecl CopyChatText(const BYTE* lpPacket)
 }
 
 // dump 10D4EE60
-static void __cdecl SendExtendedChat(const char* lpszText, const BYTE* lpPacket)
+static void __cdecl SendExtendedChat(const BYTE* lpPacket, const char* lpszText)
 {
 	size_t iLen = strnlen(lpszText, CHAT_EXT_MAX_LEN);
 	BYTE btBuf[0x88];
