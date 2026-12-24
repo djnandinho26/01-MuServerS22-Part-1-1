@@ -89,8 +89,8 @@ struct PMSG_AUTOUPDATE
 	BYTE SubVersion;		// +5
 	char HostURL[100];		// +6
 	WORD FTPPort;			// +106
-	char FTPLogin[20];		// +108
-	char FTPPassword[20];	// +128
+	char FTPLogin[20];		// +108 reserved (always empty / XOR-encoded NUL bytes; credentials never sent)
+	char FTPPassword[20];	// +128 reserved (always empty / XOR-encoded NUL bytes; credentials never sent)
 	char VersionFile[20];	// +148
 };
 static_assert(sizeof(PMSG_AUTOUPDATE) == 168, "PMSG_AUTOUPDATE");

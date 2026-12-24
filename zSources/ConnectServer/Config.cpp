@@ -51,8 +51,6 @@ CConfig::CConfig()
 	strcpy_s(this->VersionFile, "version.dat");
 	strcpy_s(this->Version, "1.05.91");
 	strcpy_s(this->HostURL, "192.168.1.2");
-	strcpy_s(this->FTPLogin, "muonline");
-	strcpy_s(this->FTPPassword, "muonline");
 	this->FTPPort = 21;
 	strcpy_s(this->MemoryShareName, "IGCDashBoard");
 	this->DiscordAppID[0] = 0;
@@ -93,8 +91,19 @@ void CConfig::ReadAutoUpdate()
 	ConfigReadString("AutoUpdate", "Version", "1.05.91", this->Version, sizeof(this->Version));
 	ConfigReadString("AutoUpdate", "VersionFile", "version.dat", this->VersionFile, sizeof(this->VersionFile));
 	ConfigReadString("AutoUpdate", "HostURL", "192.168.1.2", this->HostURL, sizeof(this->HostURL));
-	ConfigReadString("AutoUpdate", "FTPLogin", "muonline", this->FTPLogin, sizeof(this->FTPLogin));
-	ConfigReadString("AutoUpdate", "FTPPassword", "muonline", this->FTPPassword, sizeof(this->FTPPassword));
+	char szFTPLogin[20] = { 0 };
+	char szFTPPassword[20] = { 0 };
+	char szFTPPasswd[20] = { 0 };
+	ConfigReadString("AutoUpdate", "FTPLogin", "", szFTPLogin, sizeof(szFTPLogin));
+	ConfigReadString("AutoUpdate", "FTPPassword", "", szFTPPassword, sizeof(szFTPPassword));
+	ConfigReadString("AutoUpdate", "FTPPasswd", "", szFTPPasswd, sizeof(szFTPPasswd));
+	if (this->UseAutoUpdate && (szFTPLogin[0] != '\0' || szFTPPassword[0] != '\0' || szFTPPasswd[0] != '\0'))
+	{
+		g_Log.Add("[AutoUpdate] FTP credentials in Config.ini are ignored and never sent in public update replies; migrate authenticated FTP deployments to HTTP/HTTPS or anonymous read-only hosting.");
+	}
+	SecureZeroMemory(szFTPLogin, sizeof(szFTPLogin));
+	SecureZeroMemory(szFTPPassword, sizeof(szFTPPassword));
+	SecureZeroMemory(szFTPPasswd, sizeof(szFTPPasswd));
 	this->FTPPort = GetPrivateProfileInt("AutoUpdate", "FTPPort", 21, CONFIG_FILE);
 }
 

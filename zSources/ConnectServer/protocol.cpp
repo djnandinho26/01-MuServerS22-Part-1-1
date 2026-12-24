@@ -188,8 +188,8 @@ void SCSendAutoUpdateData(int aIndex, PMSG_CLIENTVERSION *aRecv)
 	pMsg.SubVersion = SubVersion;
 	pMsg.FTPPort = g_Config.FTPPort;
 	strncpy_s(pMsg.HostURL, g_Config.HostURL, _TRUNCATE);
-	strncpy_s(pMsg.FTPLogin, g_Config.FTPLogin, _TRUNCATE);
-	strncpy_s(pMsg.FTPPassword, g_Config.FTPPassword, _TRUNCATE);
+	// Security: never transmit FTP credentials in public C1:05 auto-update replies;
+	// keep FTPLogin/FTPPassword zeroed (XOR-encoded below) to preserve the 168-byte layout.
 	strncpy_s(pMsg.VersionFile, g_Config.VersionFile, _TRUNCATE);
 
 	unsigned char Keys[3] = {0xFC, 0xCF, 0xAB};
