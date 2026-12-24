@@ -1513,6 +1513,11 @@ void GameProtocol::CGLiveClient(PMSG_CLIENTTIME* lpClientTime, short aIndex)
 
 			if (lpObj->m_AttackSpeedHackDetectedCount >= 3)
 			{
+				if (g_ConfigRead.antihack.AutoBanSpeedHack == true)
+				{
+					GJReqAccountBanUpdate(lpObj->AccountID, 1, 1, g_ConfigRead.antihack.SpeedHackBanSeconds);
+				}
+
 				this->GCSendDisableReconnect(aIndex);
 				// IOCP.CloseClient(aIndex);
 				return;

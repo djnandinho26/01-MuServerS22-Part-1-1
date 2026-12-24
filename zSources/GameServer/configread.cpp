@@ -354,6 +354,10 @@ void CConfigread::ReadAntiHack()
 	// dump ReadConfig_2 1403809D0: only sent to the client (FA:A1)
 	this->antihack.EnableClientScan = IniReadBool(ReadAntiHack, "AntiHack", "EnableClientScan", false);
 	this->antihack.BlockVirtualMachine = IniReadBool(ReadAntiHack, "AntiHack", "BlockVirtualMachine", false);
+	this->antihack.AutoBanSpeedHack = IniReadBool(ReadAntiHack, "AntiHack", "AutoBanSpeedHack", true);
+	this->antihack.SpeedHackBanSeconds = (DWORD)max(0, ReadAntiHack.ReadInt("AntiHack", "SpeedHackBanSeconds", 86400));
+	this->antihack.AutoBanDuplicateSerial = IniReadBool(ReadAntiHack, "AntiHack", "AutoBanDuplicateSerial", true);
+	this->antihack.DuplicateSerialBanSeconds = (DWORD)max(0, ReadAntiHack.ReadInt("AntiHack", "DuplicateSerialBanSeconds", 86400));
 }
 
 // hidden chat commands (dump g_ConfigRead +0x42C..+0x49C, CConfigread::ReadConfig is virtualized): Common.ini [Custom] has

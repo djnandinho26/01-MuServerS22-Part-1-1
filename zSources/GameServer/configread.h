@@ -533,6 +533,10 @@ struct ANTIHACK_CONFIG	// Data\AntiHack.ini (dump CConfigread 140380D80)
 	int BeAttackEffectPositionCheckMaxCount;
 	bool EnableClientScan;	// g_ConfigRead+6620, client side only (FA:A1)
 	bool BlockVirtualMachine;	// g_ConfigRead+6656, client side only (FA:A1)
+	bool AutoBanSpeedHack;	// account ban after repeated forged speed reports
+	DWORD SpeedHackBanSeconds;
+	bool AutoBanDuplicateSerial;	// account ban when server confirms duplicate serials
+	DWORD DuplicateSerialBanSeconds;
 };
 
 #define MAX_MUBOT_CHARGE_RANGE	5

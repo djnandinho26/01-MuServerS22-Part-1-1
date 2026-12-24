@@ -14775,6 +14775,12 @@ BOOL gObjInventorySearchSerialNumber(LPOBJ lpObj, UINT64 serial)
 		return true;
 	}
 
+	if (g_ConfigRead.antihack.AutoBanDuplicateSerial == true && lpObj->Type == OBJ_USER && lpObj->AccountID[0] != 0)
+	{
+		AntiHackLog->Output("[ANTI-HACK] Duplicate inventory serial account ban [%s][%s] Serial[%I64u]", lpObj->AccountID, lpObj->Name, serial);
+		GJReqAccountBanUpdate(lpObj->AccountID, 1, 1, g_ConfigRead.antihack.DuplicateSerialBanSeconds);
+	}
+
 	for(int n = 0; n < INVENTORY_SIZE; n++)
 	{
 		s_num = lpObj->pInventory[n].GetNumber();
@@ -29750,6 +29756,12 @@ int gObjMuunInventorySearchSerialNumber(OBJECTSTRUCT *lpObj, UINT64 serial)
 			}
 			if (count > 1)
 			{
+				if (g_ConfigRead.antihack.AutoBanDuplicateSerial == true && lpObj->Type == OBJ_USER && lpObj->AccountID[0] != 0)
+				{
+					AntiHackLog->Output("[ANTI-HACK] Duplicate Muun serial account ban [%s][%s] Serial[%I64u]", lpObj->AccountID, lpObj->Name, serial);
+					GJReqAccountBanUpdate(lpObj->AccountID, 1, 1, g_ConfigRead.antihack.DuplicateSerialBanSeconds);
+				}
+
 				for (int na = 0; na < MUUN_INVENTORY_SIZE; ++na)
 				{
 					s_numa = lpObj->pMuunInventory[na].GetNumber();

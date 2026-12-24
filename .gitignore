@@ -66,5 +66,6 @@ Desktop.ini
 /Part
 MuClient/Data/launcher/Log.txt
 MuClient/IGCLauncherOption.ini
+MuClient/option.ini
 MuClient/Data/launcher/Temp/RESTORE.dmm
 *.txt
