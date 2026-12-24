@@ -17,6 +17,10 @@ Catálogo de endereços, protocolos internos e estruturas do **DataServer** (`zS
 
 - **String de versão:** `"22.1.1.0"` definida em `zSources/DataServer/StdAfx.h` (`DATASERVER_VERSION`).
 - **Principais arquivos de protocolo:** `ProtocolCore.cpp`, `DSprotocol.cpp`, `DSprotocol2.cpp`, `DSprotocol2_C3.cpp`, `DSprotocolExt*.cpp`, `EDSprotocol.cpp`, `Sprotocol.cpp`, `Fprotocol.cpp`.
+- **Validação de `IGC_Config` (`db_version`):**
+  - `CDataServerProtocol::Init` (`zSources/DataServer/DSprotocol.cpp:503`): exige `2.5.0` quando `IsBattleCoreServer = 1` (`BattleCore`) e `2.5.1` quando `IsBattleCoreServer = 0` (`MuOnline`).
+  - `CLoginServerProtocol::Init` (`zSources/DataServer/Sprotocol.cpp:824-842`, dump `140068E58..140068EB9`): valida `AccountDB` exigindo `2.5.1` quando `CharacterDB == AccountDB` e `2.5.0` quando separados; em modo BattleCore (`IsBattleCoreServer = 1`), aceita tanto `2.5.0` (`Me_MuOnline`) quanto `2.5.1` (`MuOnline` unificado).
+  - `CRankingDB::Connect` (`zSources/DataServer/RankingDB.cpp:39`): exige `2.5.0` em `RankingDB` (`Ranking` / `BattleCore`).
 
 ---
 

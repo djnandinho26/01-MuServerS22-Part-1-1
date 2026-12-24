@@ -827,14 +827,28 @@ BOOL CLoginServerProtocol::Init()
 	this->m_ConfigDB.Close();
 
 	// dump 140068E58..140068EB9: one database (CharacterDB == AccountDB, MuOnline schema): 2.5.1,
-	// separated account database (Me_MuOnline schema): 2.5.0
-	const char * szRequiredVersion = (g_Config.CharacterDB == g_Config.AccountDB) ? "2.5.1" : "2.5.0";
+	// separated account database (Me_MuOnline schema): 2.5.0.
+	// In BattleCore mode (CharacterDB = BattleCore), AccountDB may point to either separated Me_MuOnline (2.5.0)
+	// or unified MuOnline (2.5.1).
+	bool bVersionOk = false;
+	const char * szRequiredVersion = "2.5.0";
 
-	if ( strcmp(szRequiredVersion, this->m_szDBVersion) != 0 )
+	if ( g_Config.IsBattleCoreServer != false )
+	{
+		szRequiredVersion = "2.5.0 or 2.5.1";
+		bVersionOk = (strcmp("2.5.0", this->m_szDBVersion) == 0 || strcmp("2.5.1", this->m_szDBVersion) == 0);
+	}
+	else
+	{
+		szRequiredVersion = (g_Config.CharacterDB == g_Config.AccountDB) ? "2.5.1" : "2.5.0";
+		bVersionOk = (strcmp(szRequiredVersion, this->m_szDBVersion) == 0);
+	}
+
+	if ( !bVersionOk )
 	{
 		char szTemp[1024];
 
-		sprintf(szTemp, "%s Database or DataServer outdated. \nPlease run the update scripts from package or replace DataServer with proper version \nYour current DATABASE version = %s Required version is %s. IGC.Server Suite must be updated in full in order to work. Program will exit",
+		sprintf_s(szTemp, sizeof(szTemp), "%s Database or DataServer outdated. \nPlease run the update scripts from package or replace DataServer with proper version \nYour current DATABASE version = %s Required version is %s. IGC.Server Suite must be updated in full in order to work. Program will exit",
 			g_Config.AccountDB.c_str(), this->m_szDBVersion, szRequiredVersion);
 
 		g_Log.MsgBox(szTemp);
