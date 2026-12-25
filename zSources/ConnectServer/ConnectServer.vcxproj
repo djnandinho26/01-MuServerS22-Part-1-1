@@ -208,6 +208,7 @@
     <ClInclude Include="Config.h" />
     <ClInclude Include="Engine.h" />
     <ClInclude Include="ConnectServer.h" />
+    <ClInclude Include="CsPanel.h" />
     <ClInclude Include="IOCP.h" />
     <ClInclude Include="mdump.h" />
     <ClInclude Include="prodef.h" />
@@ -226,6 +227,10 @@
     <ClCompile Include="Config.cpp" />
     <ClCompile Include="Engine.cpp" />
     <ClCompile Include="ConnectServer.cpp" />
+    <ClCompile Include="CsPanelData.cpp" />
+    <ClCompile Include="CsPanelDraw.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="IOCP.cpp" />
     <ClCompile Include="mdump.cpp" />
     <ClCompile Include="protocol.cpp" />

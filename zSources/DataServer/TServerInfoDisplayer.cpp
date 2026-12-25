@@ -47,14 +47,18 @@ void TServerInfoDisplayer::DelGDIObject()
 }
 
 // standby after 60 s without packets
-void TServerInfoDisplayer::Run(HWND hWnd)
+void TServerInfoDisplayer::UpdateState()
 {
 	if ( GetTickCount64() - this->m_dwCheckTime > 60000 )
 	{
 		this->m_bServerState = SERVER_STANDBY;
 		this->m_dwCheckTime = GetTickCount64();
 	}
+}
 
+void TServerInfoDisplayer::Run(HWND hWnd)
+{
+	this->UpdateState();
 	this->PaintAllInfo(hWnd);
 }
 

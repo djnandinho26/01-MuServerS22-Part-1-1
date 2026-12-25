@@ -11,6 +11,7 @@
 #include "ServerData.h"
 #include "Config.h"
 #include "mdump.h"
+#include "CsPanel.h"
 #include <commctrl.h>
 
 #pragma comment(lib, "comctl32.lib")
@@ -93,7 +94,9 @@ int APIENTRY _tWinMain(HINSTANCE hInstance,
 	wsprintf(szText, "[%s] IGC.ConnectServer [CS-Port: %d][GS-Port: %d]", CONNECTSERVER_VERSION, g_Config.ConnectServerPort, g_Config.GameServerPort);
 	SetWindowText(hWnd, szText);
 
-	IOCP.CreateGIocp(g_Config.ConnectServerPort);
+	bool bTcpOk = IOCP.CreateGIocp(g_Config.ConnectServerPort);
+	CspServerStarted(true, bTcpOk);
+	SendMessage(hWnd, WM_TIMER, WM_LOG_PAINT, 0);
 
 	// Main message loop:
 	while (GetMessage(&msg, NULL, 0, 0))
@@ -145,8 +148,8 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    hInst = hInstance; // Store instance handle in our global variable
 
-   hWnd = CreateWindowEx(WS_EX_OVERLAPPEDWINDOW, szWindowClass, szTitle, WS_OVERLAPPEDWINDOW,
-      CW_USEDEFAULT, 0, CW_USEDEFAULT, 0, NULL, NULL, hInstance, NULL);
+   hWnd = CreateWindowEx(WS_EX_OVERLAPPEDWINDOW, szWindowClass, szTitle, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+      CW_USEDEFAULT, 0, 1360, 820, NULL, NULL, hInstance, NULL);
 
    if (!hWnd)
    {
@@ -165,6 +168,16 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    int iParts[3] = { 150, 300, -1 };
    SendMessage(g_hStatusBar, SB_SETPARTS, 2, (LPARAM)iParts);
+
+   RECT rcWork;
+   if (SystemParametersInfo(SPI_GETWORKAREA, 0, &rcWork, 0))
+   {
+      int iWide = (int)(rcWork.right - rcWork.left);
+      int iHigh = (int)(rcWork.bottom - rcWork.top);
+      if (iWide > 1360) iWide = 1360;
+      if (iHigh > 820) iHigh = 820;
+      SetWindowPos(hWnd, NULL, rcWork.left, rcWork.top, iWide, iHigh, SWP_NOZORDER);
+   }
 
    ShowWindow(hWnd, SW_SHOWNORMAL);
    UpdateWindow(hWnd);
@@ -230,20 +243,40 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			return DefWindowProc(hWnd, message, wParam, lParam);
 		}
 		break;
+	case WM_GETMINMAXINFO:
+		((MINMAXINFO *)lParam)->ptMinTrackSize.x = 920;
+		((MINMAXINFO *)lParam)->ptMinTrackSize.y = 580;
+		break;
+	case WM_ERASEBKGND:
+		if ( CspClassic() ) return DefWindowProc(hWnd, message, wParam, lParam);
+		return 1;
 	case WM_PAINT:
-		hdc = BeginPaint(hWnd, &ps);
-		EndPaint(hWnd, &ps);
+		CspOnPaint(hWnd);
+		break;
+	case WM_LBUTTONDOWN:
+		SetFocus(hWnd);
+		CspOnClick(hWnd, g_hStatusBar, (short)LOWORD(lParam), (short)HIWORD(lParam));
+		break;
+	case WM_KEYDOWN:
+		if ( wParam == VK_F2 ) CspToggleClassic(hWnd);
 		break;
 	case WM_SIZE:
 		if ( g_hStatusBar != NULL )
 		{
 			SendMessage(g_hStatusBar, WM_SIZE, 0, 0);
 		}
+		CspRepaint(hWnd, g_hStatusBar);
 		break;
 	case WM_TIMER:
 		switch ( wParam )
 		{
 			case WM_LOG_PAINT:
+				if ( !CspClassic() )
+				{
+					CspPaint(hWnd, g_hStatusBar);
+					StatusBarUpdate();
+				}
+				else
 				{
 					RECT rect;
 					HDC hdc = GetDC(hWnd);
@@ -269,6 +302,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		}
 		break;
 	case WM_DESTROY:
+		CspShutdown();
 		IOCP.DestroyGIocp();	// dump 14008D75C -> 14008BB70
 		PostQuitMessage(0);
 		break;

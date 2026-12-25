@@ -22,6 +22,9 @@ public:
 	virtual ~TServerInfoDisplayer();	// 14006FB20
 
 	void Run(HWND hWnd);				// 14006FBE0 (timer 0x101)
+	void UpdateState();
+	BOOL IsActive() const { return this->m_bServerState == SERVER_ACTIVE; }
+	BOOL HasSQLError() const { return this->m_bSQLError; }
 	void SetState(BOOL bActive) { this->m_bServerState = bActive; this->m_dwCheckTime = GetTickCount64(); }
 	void SetSQLError() { this->m_bSQLError = TRUE; }
 	void ResetSQLError() { this->m_bSQLError = FALSE; }

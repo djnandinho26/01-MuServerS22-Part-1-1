@@ -176,6 +176,10 @@ copy /Y "$(TargetPath)" "C:\MuServer\1. DataServer_BattleCore\$(TargetFileName)"
     <ClCompile Include="DSprotocolExt_Event.cpp" />
     <ClCompile Include="DSprotocolExt_Item.cpp" />
     <ClCompile Include="DataServer.cpp" />
+    <ClCompile Include="DsPanelData.cpp" />
+    <ClCompile Include="DsPanelDraw.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="DelayHandler.cpp" />
     <ClCompile Include="EDSprotocol.cpp" />
     <ClCompile Include="EventMapPointIntegrationDS.cpp" />
@@ -235,6 +239,7 @@ copy /Y "$(TargetPath)" "C:\MuServer\1. DataServer_BattleCore\$(TargetFileName)"
     <ClInclude Include="DSprotocolExt_Internal.h" />
     <ClInclude Include="DSprotocolExt_Packets.h" />
     <ClInclude Include="DataServer.h" />
+    <ClInclude Include="DsPanel.h" />
     <ClInclude Include="DbgHelp.h" />
     <ClInclude Include="DelayHandler.h" />
     <ClInclude Include="EDSprotocol.h" />

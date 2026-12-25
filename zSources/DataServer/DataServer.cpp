@@ -10,6 +10,7 @@
 #include "Hooks.h"
 #include "ItemSerial.h"
 #include "TServerInfoDisplayer.h"
+#include "DsPanel.h"
 
 #define MAX_LOADSTRING 100
 
@@ -97,8 +98,8 @@ ATOM MyRegisterClass(HINSTANCE hInstance)
 // The dump sets 9 parts, so the 10th text ("Item Count", part 9) is not shown, as in the original.
 BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 {
-	HWND hWnd = CreateWindowEx(WS_EX_OVERLAPPEDWINDOW, szWindowClass, szTitle, WS_OVERLAPPEDWINDOW,
-		CW_USEDEFAULT, 0, CW_USEDEFAULT, 0, NULL, NULL, hInstance, NULL);
+	HWND hWnd = CreateWindowEx(WS_EX_OVERLAPPEDWINDOW, szWindowClass, szTitle, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+		CW_USEDEFAULT, 0, 1440, 860, NULL, NULL, hInstance, NULL);
 
 	if ( hWnd == NULL )
 	{
@@ -116,6 +117,14 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
 	int iParts[10] = { 150, 260, 370, 480, 590, 700, 810, 920, 1030, 1300 };
 	SendMessage(ghStatusBar, SB_SETPARTS, 9, (LPARAM)iParts);
+
+	RECT rcWork;
+	if ( SystemParametersInfo(SPI_GETWORKAREA, 0, &rcWork, 0) )
+	{
+		int iWide = min(1440, (int)(rcWork.right - rcWork.left));
+		int iHigh = min(860, (int)(rcWork.bottom - rcWork.top));
+		SetWindowPos(hWnd, NULL, rcWork.left, rcWork.top, iWide, iHigh, SWP_NOZORDER);
+	}
 
 	ShowWindow(hWnd, nCmdShow);
 	UpdateWindow(hWnd);
@@ -161,6 +170,7 @@ bool IniteDataServer()
 		g_Config.CharacterDB.c_str(), g_Config.AccountDB.c_str(), g_Config.EventDB.c_str(), g_Config.RankingDB.c_str());
 
 	IocpServerStart();
+	DspServerStarted();
 
 	SendMessage(ghWnd, WM_TIMER, WM_LOG_PAINT, 0);
 	SetWindowText(ghWnd, szText);
@@ -309,6 +319,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			switch ( wParam )
 			{
 				case WM_LOG_PAINT:
+					if ( !DspClassic() )
+					{
+						g_ServerInfoDisplayer.UpdateState();
+						DspPaint(hWnd, ghStatusBar);
+						UpdateStatusBar();
+					}
+					else
 					{
 						RECT rect;
 						HDC hdc = GetDC(hWnd);
@@ -342,8 +359,34 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			}
 			break;
 
+		case WM_GETMINMAXINFO:
+			((MINMAXINFO *)lParam)->ptMinTrackSize.x = 960;
+			((MINMAXINFO *)lParam)->ptMinTrackSize.y = 620;
+			break;
+
+		case WM_ERASEBKGND:
+			if ( DspClassic() ) return DefWindowProc(hWnd, message, wParam, lParam);
+			return 1;
+
+		case WM_PAINT:
+			DspOnPaint(hWnd);
+			break;
+
+		case WM_LBUTTONDOWN:
+			SetFocus(hWnd);
+			DspOnClick(hWnd, ghStatusBar, (short)LOWORD(lParam), (short)HIWORD(lParam));
+			break;
+
+		case WM_KEYDOWN:
+			if ( wParam == VK_F2 ) DspToggleClassic(hWnd);
+			break;
+
+		case WM_CTLCOLOREDIT:
+			return (LRESULT)DspOnEditColor((HDC)wParam);
+
 		case WM_SIZE:
 			SendMessage(ghStatusBar, WM_SIZE, 0, 0);
+			DspRepaint(hWnd, ghStatusBar);
 			break;
 
 		case WM_CLOSE:
@@ -354,6 +397,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			break;
 
 		case WM_DESTROY:
+			DspShutdown();
 			eDataServerClose();
 			PostQuitMessage(0);
 			break;

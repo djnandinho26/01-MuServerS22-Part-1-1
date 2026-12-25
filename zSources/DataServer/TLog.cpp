@@ -3,6 +3,7 @@
 // S22: CAsyncLog of the dump (see TLog.h)
 #include "stdafx.h"
 #include "TLog.h"
+#include "DsPanel.h"
 #include <fstream>
 #include <filesystem>
 
@@ -199,6 +200,7 @@ void CAsyncLog::CheckFileSize(int iLogType)
 void CAsyncLog::ViewAdd(COLORREF Color, const char * szText)
 {
 	base::CLogView::Instance().Add(Color, szText);
+	DspLogAdd(Color, szText);
 }
 
 void CAsyncLog::FileAdd(int iLogType, const char * szText)

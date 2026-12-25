@@ -3,6 +3,7 @@
 // S22: CAsyncLog of the dump (see TLog.h)
 #include "stdafx.h"
 #include "TLog.h"
+#include "CsPanel.h"
 
 #define LOG_NAME "ConnectServer"
 
@@ -169,6 +170,7 @@ void CAsyncLog::CheckFileSize(int iIndex)
 void CAsyncLog::Output(int iIndex, COLORREF Color, const char * szText)
 {
 	base::CLogView::Instance().Add(Color, szText);
+	CspLogAdd(Color, szText);
 
 	if ( this->m_bWriteLog == true )
 	{

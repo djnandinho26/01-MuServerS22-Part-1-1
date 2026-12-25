@@ -1,14 +1,16 @@
-// Interface do ChatServer: janela propria desenhada com GDI+. A rede roda em outra thread.
+// Interface do ChatServer: mesmo visual plano Win32/GDI do IGC.GameServer_R (GsPanel).
+// A rede roda em outra thread (ChatServer.cpp) e conversa via ChatCore.h.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #define UNICODE
+#define PSAPI_VERSION 2
 #include <windows.h>
 #include <windowsx.h>
-#include <objidl.h>
+#include <psapi.h>
 #include <shellapi.h>
 #include <algorithm>
-namespace Gdiplus { using std::min; using std::max; }
-#include <gdiplus.h>
+#include <cstdio>
+#include <cwchar>
 #include <deque>
 #include <string>
 #include <thread>
@@ -16,28 +18,91 @@ namespace Gdiplus { using std::min; using std::max; }
 #include "ChatCore.h"
 #include "resource.h"
 
-#pragma comment(lib, "gdiplus.lib")
 #pragma comment(lib, "shell32.lib")
-
-using namespace Gdiplus;
 
 namespace
 {
-	const Color cBack(255, 13, 15, 22), cPanel(255, 22, 26, 37), cPanelHi(255, 31, 36, 51), cLine(255, 44, 51, 71);
-	const Color cText(255, 232, 235, 242), cDim(255, 132, 141, 164), cGold(255, 240, 185, 70), cGreen(255, 62, 207, 130);
-	const Color cRed(255, 236, 88, 96), cAmber(255, 245, 158, 66), cBlue(255, 78, 148, 255);
+	struct Palette
+	{
+		COLORREF chrome, face, grid, alt, line, hair, ink, dim, head, headink, sel, ok, warn, bad;
+	};
 
-	enum ButtonId { BTN_FILTER, BTN_LOGDIR, BTN_CONFIG, BTN_CLEAR, BTN_COUNT };
+	const Palette DARK = { RGB(42,45,50), RGB(33,36,41), RGB(23,25,28), RGB(28,31,35), RGB(65,70,78), RGB(43,47,53),
+		RGB(228,230,233), RGB(154,161,171), RGB(51,55,62), RGB(241,242,243), RGB(44,68,102), RGB(92,203,122), RGB(224,168,74), RGB(255,107,107) };
+	const Palette LIGHT = { RGB(214,217,222), RGB(236,238,241), RGB(255,255,255), RGB(243,245,248), RGB(169,176,186), RGB(221,225,230),
+		RGB(21,24,29), RGB(90,98,112), RGB(31,49,73), RGB(255,255,255), RGB(207,224,247), RGB(20,112,47), RGB(138,83,0), RGB(179,22,27) };
 
-	struct Hit { RectF rect; int id; int value; };
+	const COLORREF BAND = RGB(23,25,29), GOLD = RGB(227,178,60), LOGBG = RGB(12,13,15), LOGINK = RGB(217,217,214), BRAND = RGB(226,240,99);
+
+	Palette P = DARK;
+	bool g_bDark = true;
+
+	HFONT F = NULL, FB = NULL, FSMALL = NULL, FMONO = NULL, FBIG = NULL, FTITLE = NULL;
+	HDC DC = NULL;
+
+	enum ActionId
+	{
+		ACT_NONE = 0,
+		ACT_TAB,
+		ACT_THEME,
+		ACT_FILTER,
+		ACT_LOGDIR,
+		ACT_CONFIG,
+		ACT_CLEAR,
+		ACT_CLOSE_ROOM,
+		ACT_SHOW_ERROR
+	};
+
+	struct Hot { RECT r; int action; int param; };
+	std::vector<Hot> g_hot;
+
+	enum LogCat { CAT_OTHER = 0, CAT_CHAT, CAT_SYSTEM, CAT_ERROR };
+
+	struct PanelLog
+	{
+		std::wstring time;
+		std::wstring text;
+		LogLevel level;
+		LogCat cat;
+		unsigned key;
+		int count;
+	};
+
+	struct ErrorGroup
+	{
+		unsigned key;
+		std::wstring time;
+		std::wstring text;
+		int count;
+	};
 
 	ChatStatus g_status;
-	std::deque<LogLine> g_lines;
-	std::vector<Hit> g_hits;
-	int g_logScroll = 0;		// linhas acima do fim
+	std::deque<PanelLog> g_lines;
+	std::vector<ErrorGroup> g_errors;
+	int g_errTotal = 0;
+	int g_tab = 0;
+	int g_logScroll = 0;
 	int g_roomScroll = 0;
-	RectF g_logRect, g_roomRect;
-	POINT g_mouse = { -1, -1 };
+	RECT g_roomRect = { 0, 0, 0, 0 };
+	RECT g_logRect = { 0, 0, 0, 0 };
+	int g_memMB = 0;
+
+	HFONT MakeFont(int h, int w, const wchar_t* face)
+	{
+		return CreateFontW(-h, 0, 0, 0, w, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+			OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, face);
+	}
+
+	void EnsureFonts()
+	{
+		if (F != NULL) return;
+		F = MakeFont(12, FW_NORMAL, L"Segoe UI");
+		FB = MakeFont(12, FW_SEMIBOLD, L"Segoe UI");
+		FSMALL = MakeFont(11, FW_NORMAL, L"Segoe UI");
+		FMONO = MakeFont(12, FW_NORMAL, L"Consolas");
+		FBIG = MakeFont(21, FW_NORMAL, L"Consolas");
+		FTITLE = MakeFont(21, FW_SEMIBOLD, L"Tahoma");
+	}
 
 	std::wstring Wide(const std::string& s)
 	{
@@ -52,204 +117,545 @@ namespace
 			n = MultiByteToWideChar(cp, flags, s.c_str(), (int)s.size(), NULL, 0);
 		}
 		if (n <= 0) return L"";
-		std::wstring w(n, L'\0');
+		std::wstring w((size_t)n, L'\0');
 		MultiByteToWideChar(cp, flags, s.c_str(), (int)s.size(), &w[0], n);
 		return w;
 	}
 
-	void Text(Graphics& g, const std::wstring& text, const Font& font, const Color& color, RectF rect,
-		StringAlignment align = StringAlignmentNear, bool middle = true)
+	unsigned HashStr(const std::wstring& s, bool skipDigits)
 	{
-		StringFormat format(StringFormatFlagsNoWrap);
-		format.SetAlignment(align);
-		format.SetLineAlignment(middle ? StringAlignmentCenter : StringAlignmentNear);
-		format.SetTrimming(StringTrimmingEllipsisCharacter);
-		SolidBrush brush(color);
-		g.DrawString(text.c_str(), -1, &font, rect, &format, &brush);
+		unsigned h = 2166136261u;
+		for (wchar_t ch : s)
+		{
+			if (skipDigits && ch >= L'0' && ch <= L'9') continue;
+			h = (h ^ (unsigned)ch) * 16777619u;
+		}
+		return h;
 	}
 
-	void RoundRect(Graphics& g, const RectF& r, float radius, const Color& fill, const Color& border)
+	LogCat Classify(const std::wstring& text, LogLevel level)
 	{
-		GraphicsPath path;
-		float d = radius * 2;
-		path.AddArc(r.X, r.Y, d, d, 180, 90);
-		path.AddArc(r.GetRight() - d, r.Y, d, d, 270, 90);
-		path.AddArc(r.GetRight() - d, r.GetBottom() - d, d, d, 0, 90);
-		path.AddArc(r.X, r.GetBottom() - d, d, d, 90, 90);
-		path.CloseFigure();
-		SolidBrush brush(fill);
-		g.FillPath(&brush, &path);
-		Pen pen(border, 1.0f);
-		g.DrawPath(&pen, &path);
+		if (level == LOG_ERROR || text.find(L"ERRO") != std::wstring::npos || text.find(L"ERROR") != std::wstring::npos ||
+			text.find(L"Falha") != std::wstring::npos || text.find(L"falha") != std::wstring::npos)
+			return CAT_ERROR;
+		if (text.find(L"sala") != std::wstring::npos || text.find(L"Sala") != std::wstring::npos ||
+			text.find(L"msg") != std::wstring::npos || text.find(L"Chat") != std::wstring::npos ||
+			text.find(L"filtro") != std::wstring::npos || text.find(L"Filtro") != std::wstring::npos)
+			return CAT_CHAT;
+		if (text.find(L"ExDB") != std::wstring::npos || text.find(L"DataServer") != std::wstring::npos ||
+			text.find(L"porta") != std::wstring::npos || text.find(L"Porta") != std::wstring::npos ||
+			text.find(L"config") != std::wstring::npos || text.find(L"Inici") != std::wstring::npos)
+			return CAT_SYSTEM;
+		return CAT_OTHER;
 	}
 
-	bool Over(const RectF& r) { return r.Contains((REAL)g_mouse.x, (REAL)g_mouse.y) != FALSE; }
-
-	void Button(Graphics& g, const Font& font, const RectF& r, const wchar_t* label, const Color& color, int id, int value = 0)
+	void Fill(int x, int y, int w, int h, COLORREF c)
 	{
-		Color fill = Over(r) ? Color(70, color.GetR(), color.GetG(), color.GetB()) : cPanelHi;
-		RoundRect(g, r, 5, fill, color);
-		Text(g, label, font, color, r, StringAlignmentCenter);
-		g_hits.push_back({ r, id, value });
+		if (w <= 0 || h <= 0) return;
+		RECT r = { x, y, x + w, y + h };
+		SetDCBrushColor(DC, c);
+		FillRect(DC, &r, (HBRUSH)GetStockObject(DC_BRUSH));
 	}
 
-	std::wstring Uptime()
+	void Frame(int x, int y, int w, int h, COLORREF c)
 	{
-		if (g_status.startTick == 0) return L"";
-		ULONGLONG s = (GetTickCount64() - g_status.startTick) / 1000;
-		wchar_t text[64];
-		if (s >= 86400) swprintf_s(text, L"no ar ha %llud %02lluh%02llu", s / 86400, (s / 3600) % 24, (s / 60) % 60);
-		else swprintf_s(text, L"no ar ha %02lluh %02llumin", s / 3600, (s / 60) % 60);
-		return text;
+		Fill(x, y, w, 1, c);
+		Fill(x, y + h - 1, w, 1, c);
+		Fill(x, y, 1, h, c);
+		Fill(x + w - 1, y, 1, h, c);
 	}
 
-	void Card(Graphics& g, const RectF& r, const wchar_t* title, const std::wstring& value, const std::wstring& note, const Color& accent)
+	void DrawTextBox(int x, int y, int w, int h, const wchar_t* s, COLORREF c, HFONT f, UINT align = DT_LEFT)
 	{
-		FontFamily family(L"Segoe UI");
-		Font smallFont(&family, 12, FontStyleRegular, UnitPixel);
-		Font bigFont(&family, 27, FontStyleBold, UnitPixel);
-		RoundRect(g, r, 8, cPanel, cLine);
-		SolidBrush bar(accent);
-		g.FillRectangle(&bar, r.X + 1, r.Y + 12, 3.0f, r.Height - 24);
-		Text(g, title, smallFont, cDim, RectF(r.X + 16, r.Y + 8, r.Width - 24, 18));
-		Text(g, value, bigFont, accent, RectF(r.X + 13, r.Y + 26, r.Width - 22, 36));
-		Text(g, note, smallFont, cDim, RectF(r.X + 16, r.Y + 64, r.Width - 24, 18));
+		if (w <= 4 || s == NULL || s[0] == 0) return;
+		RECT r = { x, y, x + w, y + h };
+		SelectObject(DC, f);
+		SetTextColor(DC, c);
+		DrawTextW(DC, s, -1, &r, align | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
 	}
 
-	void Paint(Graphics& g, int width, int height)
+	int TextWidth(const wchar_t* s, HFONT f)
 	{
-		g.SetSmoothingMode(SmoothingModeAntiAlias);
-		g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit);
-		g.Clear(cBack);
-		g_hits.clear();
+		SIZE sz = { 0, 0 };
+		SelectObject(DC, f);
+		GetTextExtentPoint32W(DC, s, (int)wcslen(s), &sz);
+		return sz.cx;
+	}
 
-		FontFamily family(L"Segoe UI"), mono(L"Consolas");
-		Font title(&family, 28, FontStyleBold, UnitPixel);
-		Font normal(&family, 13, FontStyleRegular, UnitPixel);
-		Font bold(&family, 13, FontStyleBold, UnitPixel);
-		Font code(&mono, 13, FontStyleRegular, UnitPixel);
+	void AddHot(int x, int y, int w, int h, int action, int param)
+	{
+		Hot hItem;
+		SetRect(&hItem.r, x, y, x + w, y + h);
+		hItem.action = action;
+		hItem.param = param;
+		g_hot.push_back(hItem);
+	}
 
-		// cabecalho
-		RectF header(0, 0, (REAL)width, 82);
-		LinearGradientBrush gradient(header, Color(255, 46, 30, 62), cBack, 12.0f);
-		g.FillRectangle(&gradient, header);
-		Pen goldLine(cGold, 2);
-		g.DrawLine(&goldLine, 0, 82, width, 82);
-		Text(g, L"CHAT SERVER", title, cGold, RectF(82, 12, 420, 38));
-		Text(g, L"Season 22  |  porta " + std::to_wstring(g_status.port) + L"  |  " + Uptime(), normal, cDim, RectF(85, 50, 520, 20));
+	int Button(int x, int y, const wchar_t* label, int action, int param, COLORREF ink = CLR_INVALID)
+	{
+		int w = TextWidth(label, F) + 18;
+		Fill(x, y, w, 20, P.face);
+		Frame(x, y, w, 20, P.line);
+		DrawTextBox(x, y, w, 20, label, ink == CLR_INVALID ? P.ink : ink, F, DT_CENTER);
+		AddHot(x, y, w, 20, action, param);
+		return w + 4;
+	}
+
+	int Pane(int x, int y, int w, int h, const wchar_t* title, const wchar_t* note = L"")
+	{
+		Fill(x, y, w, h, P.grid);
+		Fill(x, y, w, 21, P.head);
+		Frame(x, y, w, h, P.line);
+		DrawTextBox(x + 8, y, w - 16, 21, title, P.headink, FB);
+		int used = TextWidth(title, FB) + 28;
+		DrawTextBox(x + used, y, w - used - 8, 21, note, RGB(185,193,205), FSMALL, DT_RIGHT);
+		return y + 21;
+	}
+
+	void HeadRow(int x, int y, int w, const wchar_t* a, int wa, const wchar_t* b, const wchar_t* c, int wc)
+	{
+		Fill(x + 1, y, w - 2, 19, P.face);
+		Fill(x + 1, y + 19, w - 2, 1, P.line);
+		DrawTextBox(x + 8, y, wa, 19, a, P.dim, F);
+		DrawTextBox(x + 8 + wa, y, w - 16 - wa - wc, 19, b, P.dim, F);
+		DrawTextBox(x + w - 8 - wc, y, wc, 19, c, P.dim, F, DT_RIGHT);
+	}
+
+	void DrawBand(int w)
+	{
+		Fill(0, 0, w, 58, BAND);
+		Fill(0, 58, w, 3, GOLD);
+		int x = w < 1200 ? 250 : 290;
+		DrawTextBox(14, 7, x - 20, 26, L"IGC CHATSERVER", BRAND, FTITLE);
+
+		wchar_t sub[96];
+		swprintf_s(sub, L"Season 22 · porta %d · ExDB %d", g_status.port, g_status.exdbPort);
+		DrawTextBox(14, 33, x - 20, 18, sub, RGB(170,176,185), F);
+		Fill(x, 0, 1, 58, RGB(56,60,67));
+
+		int right = w - 250;
+		struct Item { const wchar_t* label; wchar_t value[48]; } items[6];
+		int n = 0;
+		auto push = [&](const wchar_t* label, const wchar_t* val)
+		{
+			items[n].label = label;
+			wcscpy_s(items[n].value, val);
+			n++;
+		};
+
+		wchar_t v[48];
+		swprintf_s(v, L"%d", g_status.clients); push(L"Jogadores", v);
+		swprintf_s(v, L"%zu", g_status.rooms.size()); push(L"Salas ativas", v);
+		swprintf_s(v, L"%llu", g_status.messages); push(L"Mensagens", v);
+		swprintf_s(v, L"%d", g_status.words); push(L"Filtro", v);
+
+		unsigned long long s = g_status.startTick ? (GetTickCount64() - g_status.startTick) / 1000 : 0;
+		swprintf_s(v, L"%llud %02llu:%02llu:%02llu", s / 86400, (s % 86400) / 3600, (s % 3600) / 60, s % 60);
+		push(L"Tempo ligado", v);
+		swprintf_s(v, L"%d MB", g_memMB); push(L"Memória", v);
+
+		for (int i = 0; i < n; i++)
+		{
+			int cw = TextWidth(items[i].value, FBIG);
+			int lw = TextWidth(items[i].label, FSMALL);
+			if (lw > cw) cw = lw;
+			cw += 26;
+			if (x + cw > right) break;
+			DrawTextBox(x + 13, 8, cw - 20, 16, items[i].label, RGB(154,161,171), FSMALL);
+			DrawTextBox(x + 13, 26, cw - 16, 24, items[i].value, RGB(255,255,255), FBIG);
+			x += cw;
+			Fill(x, 0, 1, 58, RGB(56,60,67));
+		}
+
+		struct Led { const wchar_t* name; bool on; } leds[4] = {
+			{ L"TCP Chat", g_status.listening && !g_status.listenFailed },
+			{ L"DataServer", g_status.exdb },
+			{ L"Filtro ativo", g_status.words > 0 },
+			{ L"Gravando log", true }
+		};
+		for (int i = 0; i < 4; i++)
+		{
+			int lx = w - 238 + (i % 2) * 116;
+			int ly = 9 + (i / 2) * 20;
+			Fill(lx, ly + 5, 9, 9, leds[i].on ? RGB(67,209,106) : RGB(255,60,60));
+			DrawTextBox(lx + 15, ly, 100, 19, leds[i].name, leds[i].on ? RGB(255,255,255) : RGB(255,122,122), F);
+		}
+	}
+
+	void DrawToolbar(int w, int y)
+	{
+		Fill(0, y, w, 24, P.face);
+		Fill(0, y + 23, w, 1, P.line);
+		const wchar_t* themeLbl = g_bDark ? L"Tema claro" : L"Tema escuro";
+		int bx = w - 8 - (TextWidth(themeLbl, F) + 18);
+		Button(bx, y + 2, themeLbl, ACT_THEME, 0);
+	}
+
+	int DrawStatusStrip(int x, int y, int w)
+	{
+		int h = 68;
+		int c = Pane(x, y, w, h, L"Status do ChatServer", L"serviço de chat privado e salas");
 
 		const wchar_t* state = L"INICIANDO";
-		Color stateColor = cAmber;
-		if (g_status.listenFailed) { state = L"PORTA OCUPADA"; stateColor = cRed; }
-		else if (g_status.listening && g_status.exdb) { state = L"ONLINE"; stateColor = cGreen; }
-		else if (g_status.listening) { state = L"SEM DATASERVER"; stateColor = cAmber; }
+		COLORREF stateCol = P.warn;
+		if (g_status.listenFailed) { state = L"PORTA OCUPADA"; stateCol = P.bad; }
+		else if (g_status.listening && g_status.exdb) { state = L"ONLINE"; stateCol = P.ok; }
+		else if (g_status.listening) { state = L"SEM DATASERVER"; stateCol = P.warn; }
 
-		RectF pill((REAL)width - 216, 24, 196, 36);
-		RoundRect(g, pill, 17, Color(45, stateColor.GetR(), stateColor.GetG(), stateColor.GetB()), stateColor);
-		SolidBrush dot(stateColor);
-		g.FillEllipse(&dot, pill.X + 18, pill.Y + 13, 10.0f, 10.0f);
-		Text(g, state, bold, stateColor, RectF(pill.X + 26, pill.Y, pill.Width - 34, pill.Height), StringAlignmentCenter);
+		DrawTextBox(x + 10, c + 4, 210, 16, L"Estado", P.dim, F);
+		DrawTextBox(x + 10, c + 20, 210, 24, state, stateCol, FBIG);
 
-		// cartoes
-		float gap = 12, left = 20, cardW = ((float)width - left * 2 - gap * 3) / 4;
-		Card(g, RectF(left, 98, cardW, 90), L"DATASERVER", g_status.exdb ? L"Ligado" : L"Desligado",
-			L"porta ExDB " + std::to_wstring(g_status.exdbPort), g_status.exdb ? cGreen : cRed);
-		Card(g, RectF(left + (cardW + gap), 98, cardW, 90), L"JOGADORES NO CHAT", std::to_wstring(g_status.clients), L"conexoes abertas", cBlue);
-		Card(g, RectF(left + (cardW + gap) * 2, 98, cardW, 90), L"CONVERSAS", std::to_wstring(g_status.rooms.size()), L"salas ativas", cGold);
-		Card(g, RectF(left + (cardW + gap) * 3, 98, cardW, 90), L"MENSAGENS", std::to_wstring(g_status.messages),
-			L"filtro com " + std::to_wstring(g_status.words) + L" palavras", cAmber);
-
-		float top = 202, bottom = (float)height - 62;
-		float roomW = ((float)width - left * 2 - gap) * 0.38f;
-
-		// conversas
-		g_roomRect = RectF(left, top, roomW, bottom - top);
-		RoundRect(g, g_roomRect, 8, cPanel, cLine);
-		Text(g, L"CONVERSAS ATIVAS", bold, cText, RectF(left + 14, top + 6, roomW - 20, 28));
-		int roomRows = std::max(0, (int)((g_roomRect.Height - 46) / 46));
-		int maxRoomScroll = std::max(0, (int)g_status.rooms.size() - roomRows);
-		g_roomScroll = std::min(std::max(g_roomScroll, 0), maxRoomScroll);
-
-		if (g_status.rooms.empty())
-			Text(g, L"Nenhuma conversa aberta agora.", normal, cDim, RectF(left, top + 40, roomW, g_roomRect.Height - 50), StringAlignmentCenter);
-
-		for (int i = 0; i < roomRows && i + g_roomScroll < (int)g_status.rooms.size(); i++)
-		{
-			const ChatRoomInfo& room = g_status.rooms[i + g_roomScroll];
-			RectF row(left + 8, top + 38 + i * 46.0f, roomW - 16, 40);
-			RoundRect(g, row, 6, cPanelHi, cLine);
-			SolidBrush lamp(room.online > 0 ? cGreen : cDim);
-			g.FillEllipse(&lamp, row.X + 10, row.Y + 16, 8.0f, 8.0f);
-			Text(g, Wide(room.members), bold, cText, RectF(row.X + 26, row.Y + 2, row.Width - 120, 20));
-			Text(g, L"sala " + std::to_wstring(room.number) + L"  |  " + std::to_wstring(room.online) + L" de " + std::to_wstring(room.total) + L" online",
-				normal, cDim, RectF(row.X + 26, row.Y + 20, row.Width - 120, 18));
-			Button(g, normal, RectF(row.GetRight() - 82, row.Y + 7, 72, 26), L"Encerrar", cRed, BTN_COUNT, room.number);
-		}
-
-		// log
-		g_logRect = RectF(left + roomW + gap, top, (float)width - left * 2 - roomW - gap, bottom - top);
-		RoundRect(g, g_logRect, 8, cPanel, cLine);
-		Text(g, L"ATIVIDADE", bold, cText, RectF(g_logRect.X + 14, top + 6, 160, 28));
-		if (g_logScroll > 0)
-			Text(g, L"rolagem parada (role para baixo)", normal, cAmber, RectF(g_logRect.X + 100, top + 6, g_logRect.Width - 114, 28), StringAlignmentFar);
-
-		const float lineH = 18;
-		int rows = std::max(0, (int)((g_logRect.Height - 46) / lineH));
-		int total = (int)g_lines.size();
-		g_logScroll = std::min(std::max(g_logScroll, 0), std::max(0, total - rows));
-		int first = std::max(0, total - rows - g_logScroll);
-
-		for (int i = 0; i < rows && first + i < total; i++)
-		{
-			const LogLine& line = g_lines[first + i];
-			Color color = line.level == LOG_OK ? cGreen : line.level == LOG_WARN ? cAmber : line.level == LOG_ERROR ? cRed : cDim;
-			Text(g, Wide(line.text), code, color, RectF(g_logRect.X + 12, top + 38 + i * lineH, g_logRect.Width - 20, lineH));
-		}
-
-		// rodape
-		float y = (float)height - 48;
-		Button(g, bold, RectF(left, y, 160, 34), L"Recarregar filtro", cGold, BTN_FILTER);
-		Button(g, bold, RectF(left + 172, y, 140, 34), L"Abrir pasta LOG", cBlue, BTN_LOGDIR);
-		Button(g, bold, RectF(left + 324, y, 140, 34), L"Editar config.ini", cBlue, BTN_CONFIG);
-		Button(g, bold, RectF((float)width - left - 120, y, 120, 34), L"Limpar tela", cDim, BTN_CLEAR);
+		wchar_t info[96];
+		swprintf_s(info, L"Chat:%d · ExDB:%d · %d palavras no filtro", g_status.port, g_status.exdbPort, g_status.words);
+		DrawTextBox(x + 225, c + 16, w - 235, 22, info, P.dim, F, DT_RIGHT);
+		return y + h + 4;
 	}
 
-	void OnClick(HWND hWnd)
+	void DrawRoomsPane(int x, int y, int w, int h)
 	{
-		for (const Hit& hit : g_hits)
-		{
-			if (!Over(hit.rect)) continue;
+		SetRect(&g_roomRect, x, y, x + w, y + h);
+		int c = Pane(x, y, w, h, L"Conversas ativas", L"role para ver mais");
+		HeadRow(x, c, w, L"Sala / Participantes", w - 148, L"Online", L"", 64);
 
-			switch (hit.id)
-			{
-			case BTN_FILTER: ChatCommandReloadWords(); break;
-			case BTN_LOGDIR: CreateDirectoryW(L"LOG", NULL); ShellExecuteW(hWnd, L"open", L"LOG", NULL, NULL, SW_SHOWNORMAL); break;
-			case BTN_CONFIG: ShellExecuteW(hWnd, L"open", L"notepad.exe", L"config.ini", NULL, SW_SHOWNORMAL); break;
-			case BTN_CLEAR: g_lines.clear(); g_logScroll = 0; break;
-			default:
-				{
-					std::wstring question = L"Encerrar a sala " + std::to_wstring(hit.value) + L"? Os jogadores saem da conversa.";
-					int room = hit.value;
-					if (MessageBoxW(hWnd, question.c_str(), L"ChatServer", MB_YESNO | MB_ICONQUESTION) == IDYES)
-						ChatCommandCloseRoom(room);
-				}
-				break;
-			}
-			InvalidateRect(hWnd, NULL, FALSE);
+		int rowY = c + 20;
+		int avail = y + h - 2 - rowY;
+		int rowH = 26;
+		int maxRows = std::max(0, avail / rowH);
+		int maxScroll = std::max(0, (int)g_status.rooms.size() - maxRows);
+		g_roomScroll = std::min(std::max(g_roomScroll, 0), maxScroll);
+
+		if (g_status.rooms.empty())
+		{
+			DrawTextBox(x + 8, rowY + 4, w - 16, 20, L"Nenhuma conversa aberta agora.", P.dim, F);
 			return;
 		}
+
+		for (int i = 0; i < maxRows && i + g_roomScroll < (int)g_status.rooms.size(); i++, rowY += rowH)
+		{
+			const ChatRoomInfo& room = g_status.rooms[(size_t)(i + g_roomScroll)];
+			Fill(x + 1, rowY, w - 2, rowH, (i & 1) ? P.alt : P.grid);
+			Fill(x + 1, rowY + rowH - 1, w - 2, 1, P.hair);
+
+			Fill(x + 8, rowY + 9, 8, 8, room.online > 0 ? P.ok : P.dim);
+			std::wstring members = L"#" + std::to_wstring(room.number) + L"  " + Wide(room.members);
+			DrawTextBox(x + 22, rowY, w - 150, rowH, members.c_str(), P.ink, F);
+
+			wchar_t onl[24];
+			swprintf_s(onl, L"%d/%d", room.online, room.total);
+			DrawTextBox(x + w - 126, rowY, 44, rowH, onl, room.online > 0 ? P.ok : P.dim, F, DT_RIGHT);
+
+			Button(x + w - 76, rowY + 3, L"Encerrar", ACT_CLOSE_ROOM, room.number, P.bad);
+		}
+	}
+
+	void DrawLogPane(int x, int y, int w, int h)
+	{
+		SetRect(&g_logRect, x, y, x + w, y + h);
+		static const wchar_t* TABS[4] = { L"Tudo", L"Chat", L"Sistema", L"Erros" };
+		Fill(x, y, w, h, P.face);
+		int tx = x + 4;
+
+		for (int i = 0; i < 4; i++)
+		{
+			wchar_t label[32];
+			if (i == 3 && g_errTotal > 0) swprintf_s(label, L"Erros (%d)", g_errTotal);
+			else wcscpy_s(label, TABS[i]);
+			int tw = TextWidth(label, F) + 28;
+			Fill(tx, y + 3, tw, 22, i == g_tab ? LOGBG : P.chrome);
+			Frame(tx, y + 3, tw, 22, i == g_tab ? LOGBG : P.line);
+			DrawTextBox(tx, y + 3, tw, 22, label, i == g_tab ? RGB(255,255,255) : P.ink, F, DT_CENTER);
+			AddHot(tx, y + 3, tw, 22, ACT_TAB, i);
+			tx += tw + 2;
+		}
+
+		if (g_logScroll > 0)
+		{
+			DrawTextBox(tx + 8, y + 3, x + w - tx - 16, 22, L"rolagem parada (role para baixo)", P.warn, FSMALL, DT_RIGHT);
+		}
+
+		int ly = y + 25;
+		int lh = h - 25;
+		Fill(x, ly, w, lh, LOGBG);
+		Frame(x, y, w, h, P.line);
+
+		const int lineH = 18;
+		int rows = (lh - 6) / lineH;
+		if (rows <= 0) return;
+
+		std::vector<const PanelLog*> filtered;
+		filtered.reserve(g_lines.size());
+		for (const PanelLog& l : g_lines)
+		{
+			if ((g_tab == 1 && l.cat != CAT_CHAT) || (g_tab == 2 && l.cat != CAT_SYSTEM) || (g_tab == 3 && l.cat != CAT_ERROR))
+				continue;
+			filtered.push_back(&l);
+		}
+
+		int total = (int)filtered.size();
+		g_logScroll = std::min(std::max(g_logScroll, 0), std::max(0, total - rows));
+		int timeW = TextWidth(L"00:00:00", FMONO) + 10;
+		int row = ly + lh - 3 - lineH;
+		int lastIdx = total - 1 - g_logScroll;
+
+		for (int i = lastIdx; i >= 0 && rows > 0; i--, row -= lineH, rows--)
+		{
+			const PanelLog& l = *filtered[(size_t)i];
+			COLORREF col = l.level == LOG_OK ? RGB(111,224,143)
+				: l.level == LOG_WARN ? RGB(224,168,74)
+				: (l.level == LOG_ERROR || l.cat == CAT_ERROR) ? RGB(255,122,122)
+				: LOGINK;
+
+			int tag = 0;
+			wchar_t rep[24] = L"";
+			if (l.count > 1)
+			{
+				swprintf_s(rep, L"repetiu %d×", l.count);
+				tag = TextWidth(rep, FMONO) + 12;
+			}
+
+			DrawTextBox(x + 8, row, timeW, lineH, l.time.c_str(), RGB(125,130,138), FMONO);
+			int room = w - 16 - timeW - tag - 8;
+			DrawTextBox(x + 8 + timeW, row, room, lineH, l.text.c_str(), col, FMONO);
+			if (tag)
+			{
+				int txPos = TextWidth(l.text.c_str(), FMONO);
+				if (txPos > room) txPos = room;
+				txPos += x + 8 + timeW + 8;
+				Fill(txPos, row + 1, tag, 16, RGB(42,45,85));
+				DrawTextBox(txPos, row, tag, lineH, rep, RGB(207,210,255), FMONO, DT_CENTER);
+			}
+		}
+	}
+
+	void DrawErrorPane(int x, int y, int w, int h)
+	{
+		int c = Pane(x, y, w, h, L"Erros", L"clique para ler inteiro");
+		HeadRow(x, c, w, L"Hora", 62, L"Mensagem", L"Vezes", 44);
+		int row = c + 20;
+
+		if (g_errors.empty())
+		{
+			DrawTextBox(x + 8, row + 2, w - 16, 20, L"Nenhum erro desde que ligou.", P.ok, F);
+			return;
+		}
+
+		for (int i = (int)g_errors.size() - 1; i >= 0 && row + 20 <= y + h - 2; i--, row += 20)
+		{
+			const ErrorGroup& e = g_errors[(size_t)i];
+			wchar_t n[16];
+			swprintf_s(n, L"%d", e.count);
+			Fill(x + 1, row, w - 2, 20, (((int)g_errors.size() - 1 - i) & 1) ? P.alt : P.grid);
+			Fill(x + 1, row + 19, w - 2, 1, P.hair);
+			DrawTextBox(x + 8, row, 58, 20, e.time.c_str(), P.dim, F);
+			DrawTextBox(x + 70, row, w - 122, 20, e.text.c_str(), P.bad, F);
+			AddHot(x, row, w, 20, ACT_SHOW_ERROR, i);
+			DrawTextBox(x + w - 52, row, 44, 20, n, P.ink, F, DT_RIGHT);
+		}
+	}
+
+	void DrawConfigPane(int x, int y, int w, int h)
+	{
+		int c = Pane(x, y, w, h, L"Configurações", L"abrir ou executar");
+		struct Item { const wchar_t* label; const wchar_t* btn; int action; } rows[4] = {
+			{ L"config.ini", L"Abrir", ACT_CONFIG },
+			{ L"Filtro de palavras", L"Recarregar", ACT_FILTER },
+			{ L"Pasta LOG", L"Abrir", ACT_LOGDIR },
+			{ L"Histórico na tela", L"Limpar", ACT_CLEAR }
+		};
+
+		for (int i = 0; i < 4 && c + 24 <= y + h - 1; i++, c += 24)
+		{
+			Fill(x + 1, c, w - 2, 24, (i & 1) ? P.alt : P.grid);
+			Fill(x + 1, c + 23, w - 2, 1, P.hair);
+			int bw = TextWidth(rows[i].btn, F) + 18;
+			DrawTextBox(x + 8, c, w - bw - 20, 24, rows[i].label, P.ink, F);
+			Button(x + w - bw - 4, c + 2, rows[i].btn, rows[i].action, 0);
+		}
+	}
+
+	void PaintAll(HDC hdc, int width, int height)
+	{
+		EnsureFonts();
+		DC = hdc;
+		g_hot.clear();
+		SetBkMode(DC, TRANSPARENT);
+		HGDIOBJ oldFont = SelectObject(DC, F);
+
+		Fill(0, 0, width, height, P.chrome);
+		DrawBand(width);
+		DrawToolbar(width, 61);
+
+		const int top = 89, gap = 4;
+		int h = height - top - gap;
+		if (h < 120) h = 120;
+
+		int wl = width * 28 / 100; if (wl > 400) wl = 400; if (wl < 260) wl = 260;
+		int wr = width * 25 / 100; if (wr > 380) wr = 380; if (wr < 260) wr = 260;
+		if (width < 1100) wr = 0;
+		int xc = gap + wl + gap;
+		int wc = width - xc - gap - (wr ? wr + gap : 0);
+		int xr = width - gap - wr;
+
+		DrawRoomsPane(gap, top, wl, h);
+
+		int y = DrawStatusStrip(xc, top, wc);
+		int logH = top + h - y;
+		if (logH < 80) logH = 80;
+		DrawLogPane(xc, y, wc, logH);
+
+		if (wr)
+		{
+			int cfgH = 21 + 4 * 24 + 2;
+			int errH = h - cfgH - gap;
+			if (errH < 90) errH = 90;
+			DrawErrorPane(xr, top, wr, errH);
+			if (top + h - (top + errH + gap) > 45)
+				DrawConfigPane(xr, top + errH + gap, wr, top + h - (top + errH + gap));
+		}
+
+		SelectObject(DC, oldFont);
+	}
+
+	int HitTest(int x, int y, int& param)
+	{
+		POINT pt = { x, y };
+		for (int i = (int)g_hot.size() - 1; i >= 0; i--)
+		{
+			if (PtInRect(&g_hot[(size_t)i].r, pt))
+			{
+				param = g_hot[(size_t)i].param;
+				return g_hot[(size_t)i].action;
+			}
+		}
+		return ACT_NONE;
+	}
+
+	void OnClick(HWND hWnd, int x, int y)
+	{
+		int param = 0;
+		switch (HitTest(x, y, param))
+		{
+		case ACT_TAB:
+			g_tab = param;
+			g_logScroll = 0;
+			break;
+		case ACT_THEME:
+			g_bDark = !g_bDark;
+			P = g_bDark ? DARK : LIGHT;
+			break;
+		case ACT_FILTER:
+			ChatCommandReloadWords();
+			break;
+		case ACT_LOGDIR:
+			CreateDirectoryW(L"LOG", NULL);
+			ShellExecuteW(hWnd, L"open", L"LOG", NULL, NULL, SW_SHOWNORMAL);
+			break;
+		case ACT_CONFIG:
+			ShellExecuteW(hWnd, L"open", L"notepad.exe", L"config.ini", NULL, SW_SHOWNORMAL);
+			break;
+		case ACT_CLEAR:
+			g_lines.clear();
+			g_logScroll = 0;
+			break;
+		case ACT_SHOW_ERROR:
+			if (param >= 0 && param < (int)g_errors.size())
+			{
+				const ErrorGroup& e = g_errors[(size_t)param];
+				wchar_t msg[512];
+				swprintf_s(msg, L"%s  (%d vez(es), a última às %s)", e.text.c_str(), e.count, e.time.c_str());
+				MessageBoxW(hWnd, msg, L"Erro", MB_OK | MB_ICONWARNING);
+			}
+			break;
+		case ACT_CLOSE_ROOM:
+			{
+				std::wstring question = L"Encerrar a sala " + std::to_wstring(param) + L"? Os jogadores saem da conversa.";
+				if (MessageBoxW(hWnd, question.c_str(), L"ChatServer", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
+					ChatCommandCloseRoom(param);
+			}
+			break;
+		default:
+			return;
+		}
+		InvalidateRect(hWnd, NULL, FALSE);
 	}
 
 	void Refresh()
 	{
 		g_status = ChatGetStatus();
+
+		PROCESS_MEMORY_COUNTERS pmc = { sizeof(pmc) };
+		if (GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc)))
+			g_memMB = (int)(pmc.WorkingSetSize / (1024 * 1024));
+
 		std::vector<LogLine> fresh;
 		ChatTakeLog(fresh);
-		for (LogLine& line : fresh)
+		for (LogLine& raw : fresh)
 		{
-			g_lines.push_back(line);
-			if (g_logScroll > 0) g_logScroll++;
+			std::wstring w = Wide(raw.text);
+			std::wstring timeStr;
+			std::wstring body = w;
+			if (w.size() > 11 && w[0] == L'[' && w[9] == L']')
+			{
+				timeStr = w.substr(1, 8);
+				body = w.substr(11);
+			}
+			else
+			{
+				SYSTEMTIME st;
+				GetLocalTime(&st);
+				wchar_t tbuf[16];
+				swprintf_s(tbuf, L"%02d:%02d:%02d", st.wHour, st.wMinute, st.wSecond);
+				timeStr = tbuf;
+			}
+
+			unsigned key = HashStr(body, false);
+			LogCat cat = Classify(body, raw.level);
+
+			if (!g_lines.empty() && g_lines.back().key == key)
+			{
+				g_lines.back().count++;
+				g_lines.back().time = timeStr;
+			}
+			else
+			{
+				PanelLog pl;
+				pl.time = timeStr;
+				pl.text = body;
+				pl.level = raw.level;
+				pl.cat = cat;
+				pl.key = key;
+				pl.count = 1;
+				g_lines.push_back(pl);
+				if (g_logScroll > 0) g_logScroll++;
+			}
+
+			if (cat == CAT_ERROR)
+			{
+				unsigned ek = HashStr(body, true);
+				int found = -1;
+				for (size_t i = 0; i < g_errors.size(); i++)
+					if (g_errors[i].key == ek) { found = (int)i; break; }
+
+				ErrorGroup eg;
+				if (found >= 0)
+				{
+					eg = g_errors[(size_t)found];
+					g_errors.erase(g_errors.begin() + found);
+				}
+				else
+				{
+					if (g_errors.size() >= 20) g_errors.erase(g_errors.begin());
+					eg.key = ek;
+					eg.count = 0;
+				}
+				eg.count++;
+				eg.time = timeStr;
+				eg.text = body.size() > 130 ? body.substr(0, 130) : body;
+				g_errors.push_back(eg);
+				g_errTotal++;
+			}
 		}
+
 		while (g_lines.size() > 1000) g_lines.pop_front();
 	}
 
@@ -273,16 +679,10 @@ namespace
 				GetClientRect(hWnd, &rc);
 				if (rc.right > 0 && rc.bottom > 0)
 				{
-					// desenha tudo num bitmap em memoria e copia de uma vez (sem piscar)
 					HDC memory = CreateCompatibleDC(dc);
 					HBITMAP bitmap = CreateCompatibleBitmap(dc, rc.right, rc.bottom);
 					HGDIOBJ old = SelectObject(memory, bitmap);
-					{
-						Graphics g(memory);
-						Paint(g, rc.right, rc.bottom);
-					}
-					HICON icon = (HICON)GetClassLongPtrW(hWnd, GCLP_HICON);
-					if (icon) DrawIconEx(memory, 22, 17, icon, 48, 48, 0, NULL, DI_NORMAL);
+					PaintAll(memory, rc.right, rc.bottom);
 					BitBlt(dc, 0, 0, rc.right, rc.bottom, memory, 0, 0, SRCCOPY);
 					SelectObject(memory, old);
 					DeleteObject(bitmap);
@@ -293,19 +693,10 @@ namespace
 			return 0;
 
 		case WM_MOUSEMOVE:
-			g_mouse.x = GET_X_LPARAM(lParam);
-			g_mouse.y = GET_Y_LPARAM(lParam);
 			{
-				static int lastHover = -1;
-				int hover = -1;
-				for (size_t i = 0; i < g_hits.size(); i++)
-					if (Over(g_hits[i].rect)) { hover = (int)i; break; }
-				SetCursor(LoadCursorW(NULL, hover >= 0 ? IDC_HAND : IDC_ARROW));
-				if (hover != lastHover)
-				{
-					lastHover = hover;
-					InvalidateRect(hWnd, NULL, FALSE);
-				}
+				int dummy = 0;
+				int hit = HitTest(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), dummy);
+				SetCursor(LoadCursorW(NULL, hit != ACT_NONE ? IDC_HAND : IDC_ARROW));
 			}
 			return 0;
 
@@ -313,10 +704,9 @@ namespace
 			if (LOWORD(lParam) == HTCLIENT) return TRUE;
 			break;
 
-		case WM_LBUTTONUP:
-			g_mouse.x = GET_X_LPARAM(lParam);
-			g_mouse.y = GET_Y_LPARAM(lParam);
-			OnClick(hWnd);
+		case WM_LBUTTONDOWN:
+			SetFocus(hWnd);
+			OnClick(hWnd, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
 			return 0;
 
 		case WM_MOUSEWHEEL:
@@ -324,20 +714,20 @@ namespace
 				POINT p = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
 				ScreenToClient(hWnd, &p);
 				int steps = GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA;
-				if (g_roomRect.Contains((REAL)p.x, (REAL)p.y)) g_roomScroll -= steps;
+				if (PtInRect(&g_roomRect, p)) g_roomScroll -= steps;
 				else g_logScroll = std::max(0, g_logScroll + steps * 3);
 				InvalidateRect(hWnd, NULL, FALSE);
 			}
 			return 0;
 
 		case WM_GETMINMAXINFO:
-			((MINMAXINFO*)lParam)->ptMinTrackSize.x = 860;
-			((MINMAXINFO*)lParam)->ptMinTrackSize.y = 560;
+			((MINMAXINFO*)lParam)->ptMinTrackSize.x = 920;
+			((MINMAXINFO*)lParam)->ptMinTrackSize.y = 580;
 			return 0;
 
 		case WM_CLOSE:
 			if (ChatGetStatus().clients > 0 &&
-				MessageBoxW(hWnd, L"Ha jogadores conversando. Fechar o ChatServer mesmo assim?", L"ChatServer",
+				MessageBoxW(hWnd, L"Há jogadores conversando. Fechar o ChatServer mesmo assim?", L"ChatServer",
 					MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
 				return 0;
 			DestroyWindow(hWnd);
@@ -355,15 +745,10 @@ namespace
 
 int WINAPI wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int show)
 {
-	// trabalha sempre na pasta do proprio exe (config.ini, Data, LOG)
 	wchar_t path[MAX_PATH];
 	GetModuleFileNameW(NULL, path, MAX_PATH);
 	wchar_t* slash = wcsrchr(path, L'\\');
 	if (slash) { *slash = 0; SetCurrentDirectoryW(path); }
-
-	ULONG_PTR token = 0;
-	GdiplusStartupInput input;
-	GdiplusStartup(&token, &input, NULL);
 
 	WNDCLASSEXW wc = { sizeof(wc) };
 	wc.lpfnWndProc = WndProc;
@@ -374,13 +759,21 @@ int WINAPI wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE, _In_ PWSTR, _In
 	wc.lpszClassName = L"IGCChatServerWindow";
 	RegisterClassExW(&wc);
 
-	HWND hWnd = CreateWindowExW(0, wc.lpszClassName, L"IGC ChatServer", WS_OVERLAPPEDWINDOW,
-		CW_USEDEFAULT, CW_USEDEFAULT, 1040, 660, NULL, NULL, instance, NULL);
-	if (!hWnd)
+	int initW = 1320, initH = 780;
+	RECT rcWork;
+	int initX = CW_USEDEFAULT, initY = CW_USEDEFAULT;
+	if (SystemParametersInfoW(SPI_GETWORKAREA, 0, &rcWork, 0))
 	{
-		GdiplusShutdown(token);
-		return 1;
+		initW = std::min(1320, (int)(rcWork.right - rcWork.left));
+		initH = std::min(780, (int)(rcWork.bottom - rcWork.top));
+		initX = rcWork.left;
+		initY = rcWork.top;
 	}
+
+	HWND hWnd = CreateWindowExW(0, wc.lpszClassName, L"IGC ChatServer", WS_OVERLAPPEDWINDOW,
+		initX, initY, initW, initH, NULL, NULL, instance, NULL);
+	if (!hWnd) return 1;
+
 	ShowWindow(hWnd, show);
 
 	std::thread server(ChatServerRun);
@@ -395,6 +788,5 @@ int WINAPI wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE, _In_ PWSTR, _In
 
 	ChatServerStop();
 	server.join();
-	GdiplusShutdown(token);
 	return 0;
 }
