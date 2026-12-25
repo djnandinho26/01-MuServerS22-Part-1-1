@@ -1,4 +1,4 @@
-// Interface do ChatServer: mesmo visual plano Win32/GDI do IGC.GameServer_R (GsPanel).
+﻿// Interface do ChatServer: mesmo visual plano Win32/GDI do IGC.GameServer_R (GsPanel).
 // A rede roda em outra thread (ChatServer.cpp) e conversa via ChatCore.h.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
