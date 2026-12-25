@@ -13,6 +13,7 @@
 #include "DelayHandler.h"
 #include "AllowedIPList.h"
 #include "Sprotocol.h"
+#include "Hooks.h"
 
 // Protocols of the DataServer and ExDataServer queues. DSprotocol.h / EDSprotocol.h are being ported by
 // their owners: forwarders to m_DSProtocol.ProtocolCore (CDataServerProtocol 1400BC9A0, dispatcher 1400118E0)
@@ -439,6 +440,11 @@ unsigned long __stdcall IocpServerWorker(DWORD pIocpServerParameter)
 		{
 			closesocket(Accept);
 			break;
+		}
+
+		if (eType == ST_EXDATASERVER)
+		{
+			ExDBServerConnect(-1);
 		}
 
 		EnterCriticalSection(&criti[eType]);

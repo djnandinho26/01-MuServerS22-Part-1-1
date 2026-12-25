@@ -90,12 +90,6 @@ int CServerMng::AddServer(SOCKET Socket, char* Ip, int ServerIndex, eSERVER_TYPE
 	this->m_iServerCount++;
 	this->m_iSearchIndex++;
 
-	if (eServerType == ST_EXDATASERVER)
-	{
-		// Proven callback only invalidates cached guild-data flags; no send.
-		ExDBServerConnect(ServerIndex);
-	}
-
 	g_Log.Add(LOG_MAIN, "[ServerMng] Connect : Index : %d - IP : %s - ServerType : %d", ServerIndex, Ip, eServerType);
 
 	if (this->m_iSearchIndex >= MAX_SERVER)
