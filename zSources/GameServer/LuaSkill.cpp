@@ -239,8 +239,18 @@ bool CLuaSkill::CallV(int iClass, const char* szName, const char* szSig, va_list
 						*va_arg(va, int*) = lua_toboolean(lpLua, iStack);
 						break;
 					case 'l':
-						*va_arg(va, __int64*) = (__int64)(unsigned long long)lua_tonumber(lpLua, iStack);
+					{
+						__int64 * pOutVal = va_arg(va, __int64*);
+						if (lua_isnil(lpLua, iStack))
+						{
+							g_Log.AddC(TColor::Red, "[Lua] Function %s returned nil for damage output", szName);
+						}
+						else
+						{
+							*pOutVal = (__int64)(unsigned long long)lua_tonumber(lpLua, iStack);
+						}
 						break;
+					}
 					case 'd':
 						*va_arg(va, double*) = lua_tonumber(lpLua, iStack);
 						break;
@@ -260,7 +270,7 @@ bool CLuaSkill::CallV(int iClass, const char* szName, const char* szSig, va_list
 
 // Local SDK integration of S22 IGC.GameServer_R_dump.exe sub_140561A80 and class-aware sub_14034E380.
 // Damage and Spin Step second output remain QWORD; script percentages retain their original float/double conversions.
-bool CLuaSkill::CallDamage(LPOBJ lpObj, const char* szName, INT64& iDamage)
+bool CLuaSkill::CallDamage(LPOBJ lpObj, LPOBJ lpTargetObj, const char* szName, INT64& iDamage)
 {
 	if (lpObj == NULL || lpObj->Type != OBJ_USER)
 	{
@@ -269,7 +279,7 @@ bool CLuaSkill::CallDamage(LPOBJ lpObj, const char* szName, INT64& iDamage)
 
 	__int64 i64Damage = iDamage;
 
-	if (this->Call(lpObj->Class, szName, "ul>l", lpObj, (__int64)iDamage, &i64Damage) == false)
+	if (this->Call(lpObj->Class, szName, "uul>l", lpObj, lpTargetObj, (__int64)iDamage, &i64Damage) == false)
 	{
 		return false;
 	}
@@ -286,7 +296,7 @@ const LUA_SKILL_DAMAGE * CLuaSkill::GetDamageFunction(int iSkill)
 
 // Local SDK integration of S22 IGC.GameServer_R_dump.exe sub_140561A80 and class-aware sub_14034E380.
 // Damage and Spin Step second output remain QWORD; script percentages retain their original float/double conversions.
-bool CLuaSkill::CallSkillDamage(OBJECTSTRUCT* lpObj, int iSkill, INT64& iDamage, int iRFAttack, int iCombo, INT64* lpSplashDamage, int iSkillTreeValue)
+bool CLuaSkill::CallSkillDamage(OBJECTSTRUCT* lpObj, OBJECTSTRUCT* lpTargetObj, int iSkill, INT64& iDamage, int iRFAttack, int iCombo, INT64* lpSplashDamage, int iSkillTreeValue)
 {
 	if (lpSplashDamage != NULL)
 	{
@@ -298,12 +308,12 @@ bool CLuaSkill::CallSkillDamage(OBJECTSTRUCT* lpObj, int iSkill, INT64& iDamage,
 		return false;
 	}
 
-	if (this->CallGrowLancerDamage(lpObj, iSkill, iDamage, iRFAttack, iCombo, lpSplashDamage) == true)
+	if (this->CallGrowLancerDamage(lpObj, lpTargetObj, iSkill, iDamage, iRFAttack, iCombo, lpSplashDamage) == true)
 	{
 		return true;
 	}
 
-	// "ulii>l" Name(oPlayer, InDamage, BarrageCount, SkillTreeValue = master value of the skill) (dump 540006 / 540138..540180)
+	// "uulii>l" Name(oPlayer, oTarget, InDamage, BarrageCount, SkillTreeValue = master value of the skill) (dump 540006 / 540138..540180)
 	static const struct
 	{
 		int iSkill;
@@ -331,7 +341,7 @@ bool CLuaSkill::CallSkillDamage(OBJECTSTRUCT* lpObj, int iSkill, INT64& iDamage,
 
 		__int64 i64TreeDamage = iDamage;
 
-		if (this->Call(lpObj->Class, s_TreeValueDamage[i].szFunction, "ulii>l", lpObj, (__int64)iDamage, iRFAttack + 1, iSkillTreeValue, &i64TreeDamage) == false)
+		if (this->Call(lpObj->Class, s_TreeValueDamage[i].szFunction, "uulii>l", lpObj, lpTargetObj, (__int64)iDamage, iRFAttack + 1, iSkillTreeValue, &i64TreeDamage) == false)
 		{
 			return false;
 		}
@@ -349,13 +359,13 @@ bool CLuaSkill::CallSkillDamage(OBJECTSTRUCT* lpObj, int iSkill, INT64& iDamage,
 
 	if (lpFunction->iExtraArg == LUA_SKILL_EXTRA_NONE)
 	{
-		return this->CallDamage(lpObj, lpFunction->szFunction, iDamage);
+		return this->CallDamage(lpObj, lpTargetObj, lpFunction->szFunction, iDamage);
 	}
 
 	int iExtra = lpFunction->iExtraArg == LUA_SKILL_EXTRA_BARRAGE ? iRFAttack + 1 : iCombo;
 	__int64 i64Damage = iDamage;
 
-	if (this->Call(lpObj->Class, lpFunction->szFunction, "uli>l", lpObj, (__int64)iDamage, iExtra, &i64Damage) == false)
+	if (this->Call(lpObj->Class, lpFunction->szFunction, "uuli>l", lpObj, lpTargetObj, (__int64)iDamage, iExtra, &i64Damage) == false)
 	{
 		return false;
 	}
@@ -416,7 +426,7 @@ static const GROW_LANCER_LUA_DAMAGE g_GrowLancerLuaDamage[] =
 
 // Local SDK integration of S22 IGC.GameServer_R_dump.exe sub_140561A80 and class-aware sub_14034E380.
 // Damage and Spin Step second output remain QWORD; script percentages retain their original float/double conversions.
-bool CLuaSkill::CallGrowLancerDamage(OBJECTSTRUCT* lpObj, int iSkill, INT64& iDamage, int iRFAttack, int iCombo, INT64* lpSplashDamage)
+bool CLuaSkill::CallGrowLancerDamage(OBJECTSTRUCT* lpObj, OBJECTSTRUCT* lpTargetObj, int iSkill, INT64& iDamage, int iRFAttack, int iCombo, INT64* lpSplashDamage)
 {
 	const GROW_LANCER_LUA_DAMAGE* lpFunction = NULL;
 
@@ -444,22 +454,22 @@ bool CLuaSkill::CallGrowLancerDamage(OBJECTSTRUCT* lpObj, int iSkill, INT64& iDa
 	{
 		case GL_ARG_RAGE:
 		case GL_ARG_OVERSTING:
-			bResult = this->Call(lpObj->Class, lpFunction->szFunction, "uli>l", lpObj, (__int64)iDamage, iRage, &i64Damage);
+			bResult = this->Call(lpObj->Class, lpFunction->szFunction, "uuli>l", lpObj, lpTargetObj, (__int64)iDamage, iRage, &i64Damage);
 			break;
 		case GL_ARG_RETALIATION:
-			bResult = this->Call(lpObj->Class, lpFunction->szFunction, "uli>l", lpObj, (__int64)iDamage, iRetaliation, &i64Damage);
+			bResult = this->Call(lpObj->Class, lpFunction->szFunction, "uuli>l", lpObj, lpTargetObj, (__int64)iDamage, iRetaliation, &i64Damage);
 			break;
 		case GL_ARG_SPIN_STEP:
-			bResult = this->Call(lpObj->Class, lpFunction->szFunction, "uli>ll", lpObj, (__int64)iDamage, iRage, &i64Damage, &i64Splash);
+			bResult = this->Call(lpObj->Class, lpFunction->szFunction, "uuli>ll", lpObj, lpTargetObj, (__int64)iDamage, iRage, &i64Damage, &i64Splash);
 			break;
 		case GL_ARG_RAGE_BARRAGE:
-			bResult = this->Call(lpObj->Class, lpFunction->szFunction, "ulii>l", lpObj, (__int64)iDamage, iRage, iRFAttack + 1, &i64Damage);
+			bResult = this->Call(lpObj->Class, lpFunction->szFunction, "uulii>l", lpObj, lpTargetObj, (__int64)iDamage, iRage, iRFAttack + 1, &i64Damage);
 			break;
 		case GL_ARG_RETALIATION_BARRAGE:
-			bResult = this->Call(lpObj->Class, lpFunction->szFunction, "ulii>l", lpObj, (__int64)iDamage, iRetaliation, iRFAttack + 1, &i64Damage);
+			bResult = this->Call(lpObj->Class, lpFunction->szFunction, "uulii>l", lpObj, lpTargetObj, (__int64)iDamage, iRetaliation, iRFAttack + 1, &i64Damage);
 			break;
 		case GL_ARG_RETALIATION_RAGE:
-			bResult = this->Call(lpObj->Class, lpFunction->szFunction, "ulii>l", lpObj, (__int64)iDamage, iRetaliation, iRage, &i64Damage);
+			bResult = this->Call(lpObj->Class, lpFunction->szFunction, "uulii>l", lpObj, lpTargetObj, (__int64)iDamage, iRetaliation, iRage, &i64Damage);
 			break;
 	}
 
